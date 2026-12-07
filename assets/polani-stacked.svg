@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="390" height="166" viewBox="0 0 390 166" role="img" aria-labelledby="title">
+  <title id="title">Polani Group of Investments</title>
+  <g fill="none" stroke="#c6a565">
+    <path d="M153 65V40L208 13V65M180 65V26L230 2V65" stroke-width="3.4"/>
+    <path d="M128 65H258" stroke-width="1.4"/>
+    <g stroke-width="6.4" stroke-linecap="butt" stroke-linejoin="miter">
+      <path d="M42 129V84H61C74 84 79 90 79 99S74 114 61 114H42"/>
+      <ellipse cx="112" cy="106.5" rx="20" ry="22.5"/>
+      <path d="M150 84V129H182M198 129L222 85L246 129M263 129V84L305 129V84M344 84V129"/>
+    </g>
+    <path d="M29 150H50M338 150H359" stroke-width="1.4"/>
+  </g>
+  <text x="194" y="155" fill="#c6a565" font-family="Arial, Helvetica, sans-serif" font-size="17" letter-spacing="2.4" text-anchor="middle">GROUP OF INVESTMENTS</text>
+</svg>

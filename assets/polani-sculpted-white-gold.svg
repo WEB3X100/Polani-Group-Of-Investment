@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="390" height="166" viewBox="0 0 390 166">
+  <g fill="none" stroke="#c6a565">
+    <g stroke-width="2.1" stroke-linejoin="round">
+      <path d="M143 73V55C143 41 154 29 174 26V73"/>
+      <path d="M174 73V51C174 34 190 20 215 12V73"/>
+      <path d="M215 73V43C221 42 227 39 231 37V73"/>
+    </g>
+    <path d="M157 73V56C157 44 163 37 174 33M194 73V50C194 39 203 29 215 24" stroke-width=".9"/>
+    <path d="M128 73H258" stroke-width="1.3"/>
+    <g stroke="#ffffff" stroke-width="6.4" stroke-linejoin="round" transform="translate(8 4)">
+      <path d="M42 129V84H61C74 84 79 90 79 99S74 114 61 114H42"/>
+      <ellipse cx="112" cy="106.5" rx="20" ry="22.5"/>
+      <path d="M150 84V129H182M198 129L222 85L246 129M263 129V84L305 129V84M328 84V129"/>
+    </g>
+    <path d="M29 150H50M338 150H359" stroke-width="1.4"/>
+  </g>
+  <text x="194" y="155" fill="#ffffff" font-family="Arial, Helvetica, sans-serif" font-size="17" letter-spacing="2.4" text-anchor="middle">GROUP OF INVESTMENTS</text>
+</svg>
