@@ -1,0 +1,60 @@
+import { copyFile, cp, mkdir, readFile, writeFile } from 'node:fs/promises';
+import { dirname, join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { pages, publicFooter, publicOrigin } from '../assets/public-pages.mjs';
+
+const root = fileURLToPath(new URL('../', import.meta.url));
+const output = resolve(root, 'dist');
+const source = process.argv[2] ? resolve(process.argv[2]) : join(root, 'index.html');
+const home = await readFile(source, 'utf8');
+if (!home.includes('id="contact-form"') || home.includes('belgradearbor.rs')) {
+  throw new Error('The build needs the original Polani homepage from main.');
+}
+
+const siteAssets = {
+  'theme.css': 'polani-theme.css',
+  'public-site.css': 'assets/public-site.css',
+  'projects.css': 'assets/projects.css',
+  'project-investment.mjs': 'assets/project-investment.mjs',
+  'project-display.woff2': 'assets/project-display.woff2',
+  'project-display-OFL.txt': 'assets/project-display-OFL.txt',
+  'favicon.png': 'assets/polani-favicon.png',
+  'plaza.png': 'assets/polani-plaza.png',
+  'projects-hero.webp': 'assets/projects-hero.webp',
+  'projects-hero-mobile.webp': 'assets/projects-hero-mobile.webp',
+  'tara-farms-site-plan.webp': 'assets/polani-tara-farms-site-plan.webp',
+  'tara-farms-cutout.webp': 'assets/tara-farms-cutout.webp',
+  'tara-farms-cutout-mobile.webp': 'assets/tara-farms-cutout-mobile.webp',
+  'footer-landscape.webp': 'assets/footer-landscape.webp',
+};
+
+await Promise.all(['__polani', 'assets'].map((path) => mkdir(join(output, path), { recursive: true })));
+await Promise.all([
+  ...Object.entries(siteAssets).map(([target, file]) => copyFile(join(root, file), join(output, '__polani', target))),
+  ...['assets/imagery-v3', 'review'].map((path) => cp(join(root, path), join(output, path), { recursive: true })),
+  cp(join(root, 'assets/polani-map'), join(output, '__polani/map'), { recursive: true }),
+  ...['portfolio-returns.css', 'portfolio-returns.js', 'portfolio-returns.json'].map((file) => copyFile(join(root, file), join(output, file))),
+  ...['logo.svg', 'frontage.webp', 'polani-sculpted-white-gold.svg', 'polani-stacked.svg'].map((file) => copyFile(join(root, 'assets', file), join(output, 'assets', file))),
+]);
+
+const homepage = home
+  .replace('</head>', '<link rel="stylesheet" href="/__polani/projects.css"></head>')
+  .replaceAll(/(src|href|srcset)="(assets\/|portfolio-returns)/g, '$1="/$2')
+  .replaceAll(/(,\s+)assets\//g, '$1/assets/')
+  .replace('<a href="#portfolio">Portfolio</a>', '<a href="/en/residences">Projects</a>')
+  .replace('<a href="#contact" class="nav-cta">', '<a href="/en/contact" class="nav-cta">')
+  .replace('<a class="button" href="#portfolio">Explore the portfolio</a>', '<a class="button" href="/en/residences">Explore projects</a>')
+  .replace(/<footer>[\s\S]*?<\/footer>/, publicFooter);
+
+await writeFile(join(output, 'index.html'), homepage);
+await writeFile(join(output, 'robots.txt'), 'User-agent: *\nDisallow:\nSitemap: ' + publicOrigin + '/sitemap.xml\n');
+await writeFile(join(output, 'sitemap.xml'), '<?xml version="1.0" encoding="UTF-8"?>\n'
+  + '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
+  + [...pages.keys()].filter((path) => path !== '/404').map((path) => '<url><loc>' + publicOrigin + path + '</loc></url>').join('\n')
+  + '\n</urlset>\n');
+await Promise.all([...pages].map(async ([path, html]) => {
+  const target = join(output, path.slice(1) + '.html');
+  await mkdir(dirname(target), { recursive: true });
+  await writeFile(target, html);
+}));
+console.log('Built the Polani homepage and ' + pages.size + ' standalone pages.');

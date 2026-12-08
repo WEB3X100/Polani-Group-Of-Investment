@@ -1,0 +1,513 @@
+:root {
+  --polani-charcoal: #1c1c1c;
+  --polani-gold: #c6a467;
+  --polani-white: #ffffff;
+  --polani-gray: #777777;
+  --polani-muted-on-light: color-mix(in srgb, var(--polani-gray), var(--polani-charcoal) 8%);
+  --polani-muted-on-dark: color-mix(in srgb, var(--polani-white), var(--polani-gray) 36%);
+  --background: var(--polani-white);
+  --foreground: var(--polani-charcoal);
+  --color-vanilla: var(--polani-white);
+  --color-pine-green: var(--polani-charcoal);
+}
+
+body { background-color: var(--polani-white); color: var(--polani-charcoal); }
+
+.polani-footer {
+  padding-bottom: clamp(2rem, 5vw, 4rem);
+  color: #f7f3ec;
+  background: linear-gradient(180deg, rgb(23 24 26 / 58%), rgb(23 24 26 / 24%) 52%, rgb(20 18 18 / 66%)),
+    linear-gradient(90deg, rgb(23 24 26 / 52%), rgb(23 24 26 / 25%)),
+    #28292d url("/__polani/footer-background.webp") 66% center / cover no-repeat;
+}
+
+.polani-footer-signoff { margin-top: clamp(4rem, 10vw, 9rem); }
+.polani-footer :is(a, button).link:hover,
+.polani-footer a:hover { color: #f0d29b; }
+.polani-footer input.text-pine-green { color: #f7f3ec !important; }
+.polani-footer input[type="text"],
+.polani-footer input[type="email"],
+.polani-footer button[role="checkbox"] { border-color: #c5bbac !important; }
+.polani-footer input:focus-visible,
+.polani-footer :is(a, button):focus-visible { outline: 2px solid #f0d29b; outline-offset: 3px; }
+
+@media (max-width: 48rem) {
+  .polani-footer { background-position: center, center, 76% center; }
+}
+
+#Around .polani-project-map {
+  display: block;
+  width: 100%;
+  height: clamp(42rem, 90svh, 56rem);
+  border: 0;
+  background: #fff;
+}
+
+@media (max-width: 700px) {
+  #Around { scroll-margin-top: 5.5rem; }
+  #Around .polani-project-map { height: max(52rem, 100svh); }
+}
+
+#awwwards { display: none; }
+
+.bg-vanilla, .bg-cream, .bg-sand { background-color: var(--polani-white) !important; }
+.bg-green, .bg-pine-green { background-color: var(--polani-charcoal) !important; }
+.bg-golden, .bg-accent { background-color: var(--polani-gold) !important; }
+.text-green, .text-pine-green, .text-black { color: var(--polani-charcoal) !important; }
+.text-grey, .text-dark-grey { color: var(--polani-muted-on-light) !important; }
+.text-sand, .text-cream, .text-vanilla { color: var(--polani-white) !important; }
+.text-cream-dark, .text-light-grey { color: var(--polani-muted-on-dark) !important; }
+.text-golden, .text-accent { color: var(--polani-gold) !important; }
+#Residences :is(h2.hero, p.paragraph) { color: var(--polani-charcoal) !important; }
+
+#Roots,
+#RootsMobile > .roots-scroller > .sticky {
+  --roots-slate: #516475;
+  --roots-mist: #8c9da8;
+  --roots-pearl: #d6dfe2;
+  background-color: var(--roots-slate);
+  background-image: radial-gradient(ellipse at 88% -20%, var(--roots-pearl), var(--roots-mist) 37%, var(--roots-slate) 73%);
+}
+
+#RootsMobile > .roots-scroller > .sticky {
+  background-image: radial-gradient(ellipse at 115% -30%, var(--roots-pearl), var(--roots-mist) 22%, var(--roots-slate) 62%);
+}
+
+:is(#Roots, #RootsMobile) .kicker.text-accent {
+  color: #f6e1b5 !important;
+}
+
+:is(#Roots, #RootsMobile) .huge.text-cream-dark {
+  color: var(--polani-white) !important;
+}
+
+:is(#Roots, #RootsMobile) button[data-variant="darkOutline"] {
+  border-color: #d6dfe2 !important;
+}
+
+:is(#Roots, #RootsMobile) button[data-variant="darkOutline"] svg {
+  color: #f6e1b5 !important;
+}
+
+#RootsMobile .progress-num-1,
+#RootsMobile .progress-num-2 {
+  color: var(--polani-white);
+}
+
+#Installment .installment-trigger {
+  position: relative;
+  display: grid;
+  grid-template-columns: 30% 70%;
+  min-height: 100svh;
+  overflow: clip;
+  color: var(--polani-white);
+  background: radial-gradient(ellipse at 105% 90%, #4d4035, #2d2926 52%, #222224);
+}
+
+#Installment .installment-reveal-image,
+#Installment .reveal-image-zoom {
+  position: relative;
+  min-height: 0;
+  height: 100%;
+  overflow: hidden;
+}
+
+#Installment .installment-parallax {
+  position: absolute;
+  top: 50%;
+  width: 100%;
+  height: calc(100% + 20rem);
+  translate: 0 -50%;
+  object-fit: cover;
+  object-position: 48% center;
+}
+
+#Installment .installment-reveal-content {
+  min-width: 0;
+  padding: clamp(7rem, 13svh, 9rem) clamp(1.75rem, 5vw, 6rem) clamp(3rem, 8svh, 6rem);
+}
+
+.track-record { max-width: 58rem; margin-inline: auto; }
+.track-record-metrics { margin: 1.5rem 0 1.75rem; }
+
+.track-record-metrics > div {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  grid-template-areas: "value label";
+  align-items: center;
+  gap: .75rem;
+  border-bottom: 1px solid rgb(234 211 168 / 33%);
+  padding-block: clamp(.85rem, 2svh, 1.45rem);
+}
+
+.track-record-metrics dt { grid-area: label; font-size: .95rem; }
+.track-record-metrics dd { grid-area: value; margin: 0; font-size: clamp(1.6rem, 2.45vw, 2.85rem); line-height: 1.1; }
+main#Residences > section#Picker { scroll-margin-top: 6rem; }
+
+.polani-project-picker {
+  padding: clamp(2.5rem, 7vw, 6rem) 4.4vw clamp(3.5rem, 8vw, 7rem);
+}
+
+.polani-project-picker-layout {
+  display: grid;
+  grid-template-columns: minmax(12rem, 1fr) minmax(0, 2fr);
+  align-items: start;
+  gap: clamp(1.5rem, 5vw, 5rem);
+}
+
+.polani-project-picker-intro .heading-2,
+.polani-plaza-card .heading-2 { color: #98743c; }
+.polani-project-picker-intro .paragraph { max-width: 26ch; margin-top: .8rem; }
+
+.polani-plaza-card {
+  display: block;
+  width: min(100%, 41rem);
+  padding: clamp(.85rem, 2.2vw, 2rem);
+  border: 1px solid #c6a467;
+  color: var(--polani-charcoal);
+  background-color: var(--polani-white);
+  transition: background-color 220ms ease, border-color 220ms ease;
+}
+
+.polani-plaza-card:is(:hover, :focus-visible) {
+  background-color: #fbf8ef;
+  border-color: #98743c;
+}
+
+.polani-plaza-card:focus-visible { outline: 2px solid #98743c; outline-offset: 4px; }
+.polani-plaza-card-media { aspect-ratio: 1 / 1; background-color: #f8f4e8; }
+.polani-plaza-card-media img { width: 100%; height: 100%; object-fit: contain; }
+.polani-plaza-card h3 { margin-block: clamp(.85rem, 2vw, 1.5rem) .55rem; }
+
+.polani-plaza-card-more {
+  display: inline-flex;
+  align-items: center;
+  gap: .5rem;
+  margin-top: 1.2rem;
+  font-size: .85rem;
+  text-decoration: underline;
+  text-underline-offset: .2em;
+}
+
+@media (max-width: 48rem) {
+  .polani-project-picker-layout { grid-template-columns: minmax(0, 1fr); }
+  .polani-project-picker-intro .paragraph { max-width: 40ch; }
+}
+
+.tara-detail {
+  padding: clamp(6rem, 12svh, 9rem) 4.4vw clamp(3rem, 7vw, 7rem);
+  color: var(--polani-charcoal);
+  background: #fdfbf7;
+}
+
+.tara-detail-layout {
+  display: grid;
+  grid-template-columns: minmax(18rem, 1fr) minmax(0, 1.65fr);
+  grid-template-areas: "heading back" "heading figure" "copy figure";
+  grid-template-rows: 2.75rem auto 1fr;
+  align-items: start;
+  gap: 1rem clamp(1.75rem, 5vw, 6rem);
+  max-width: 106rem;
+  margin-inline: auto;
+}
+
+.tara-detail-heading { grid-area: heading; padding-top: .55rem; }
+.tara-detail-copy { grid-area: copy; }
+.tara-detail-label { text-transform: uppercase; }
+.tara-detail h1 { color: #8d6934; font-size: clamp(3rem, 5.4vw, 6.5rem); line-height: .98; margin: .75rem 0 .5rem; text-wrap: balance; }
+.tara-detail-back { grid-area: back; justify-self: end; min-height: 2.75rem; display: inline-flex; align-items: center; }
+.tara-detail-metrics { margin: 0; }
+.tara-detail-metrics > div { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; padding-block: .65rem; border-bottom: 1px solid #d4c3a7; }
+.tara-detail-metrics > div:first-child { text-transform: uppercase; font-weight: 600; padding-bottom: .85rem; }
+.tara-detail-metrics dd { margin: 0; text-align: right; white-space: nowrap; }
+.tara-detail-description { max-width: 49ch; margin-block: 1.65rem; }
+.tara-detail-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem 1.4rem; }
+.tara-detail-share { min-height: 2.75rem; cursor: pointer; }
+
+.tara-detail-request {
+  display: inline-flex;
+  align-items: center;
+  min-height: 3.25rem;
+  gap: 1.4rem;
+  padding: .6rem 1.25rem;
+  border: 1px solid #9c7740;
+  border-radius: 99rem;
+  font-size: .82rem;
+  text-transform: uppercase;
+  transition: background-color 220ms ease, box-shadow 220ms ease;
+}
+
+.tara-detail-request svg { color: #8d6934; transition: translate 220ms ease; }
+.tara-detail-request:is(:hover, :focus-visible) { background: #f5ebdb; box-shadow: 0 4px 20px rgb(156 119 64 / 18%); }
+.tara-detail-request:is(:hover, :focus-visible) svg { translate: .2rem 0; }
+.tara-detail :is(a, button):focus-visible { outline: 2px solid #8d6934; outline-offset: 4px; }
+.tara-detail-figure { grid-area: figure; margin: 0; min-width: 0; }
+.tara-detail-figure img { display: block; width: 100%; height: auto; background: #f5f0e8; }
+.tara-detail-figure figcaption { margin-top: .65rem; color: #675544; font-size: .78rem; }
+
+@media (max-width: 54rem) {
+  .tara-detail-layout { grid-template-columns: minmax(0, 1fr); grid-template-areas: "back" "heading" "figure" "copy"; grid-template-rows: none; row-gap: 1.25rem; }
+  .tara-detail-heading { padding-top: 0; }
+  .tara-detail-back { justify-self: start; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tara-detail-request, .tara-detail-request svg { transition: none; }
+}
+
+.investment-explore {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: .55rem;
+  width: 100%;
+  min-height: 3rem;
+  padding: .65rem .9rem;
+  border: 1px solid var(--polani-gold);
+  border-radius: 99rem;
+  background: transparent;
+  color: #f3dcae;
+  font: inherit;
+  font-size: .84rem;
+  font-weight: 650;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: border-color 220ms ease, box-shadow 220ms ease, color 220ms ease;
+}
+.investment-explore:is(:hover, :focus-visible) {
+  border-color: #f3dcae;
+  color: var(--polani-white);
+  box-shadow: 0 4px 20px rgb(198 164 103 / 30%), inset 0 0 12px rgb(198 164 103 / 14%);
+}
+
+.investment-explore:focus-visible { outline: 2px solid #f3dcae; outline-offset: 3px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .investment-explore { transition: none; }
+}
+
+@media (max-width: 47.999rem) {
+  #Installment .installment-trigger {
+    grid-template-columns: 100%;
+    grid-template-rows: minmax(12rem, 30svh) auto;
+  }
+  #Installment .installment-reveal-content { padding: 2rem 1.25rem 2.5rem; }
+}
+
+.polani-developments-stage {
+  position: relative;
+  display: grid;
+  align-items: center;
+  min-height: 100svh;
+  overflow: clip;
+  padding: clamp(6rem, 16svh, 10rem) 4.4vw clamp(3.5rem, 9svh, 6rem);
+}
+
+.polani-developments-copy {
+  position: relative;
+  display: grid;
+  gap: clamp(1.75rem, 6svh, 4rem);
+  min-width: 0;
+}
+
+.polani-developments-copy .paragraph {
+  width: min(44%, 32rem);
+  margin-inline-start: 56%;
+  text-wrap: pretty;
+}
+
+@media (max-width: 75rem) {
+  .polani-developments-copy .paragraph { width: min(100%, 32rem); margin-inline-start: 0; justify-self: end; }
+}
+
+@media (max-width: 48rem) {
+  .polani-developments-stage { min-height: 75svh; }
+  .polani-developments-copy .paragraph { justify-self: start; }
+}
+
+@media (max-width: 36rem) {
+  .polani-developments-copy .hero { margin-inline: -3.4vw; white-space: nowrap; }
+}
+
+.border-green, .border-grey { border-color: var(--polani-gray) !important; }
+.border-golden, .border-accent { border-color: var(--polani-gold) !important; }
+
+/* Keep the existing fixed pill, menu, and inquiry controls. */
+.fixed:has(button[aria-expanded].menu) {
+  background-color: var(--polani-white) !important;
+  color: var(--polani-charcoal) !important;
+}
+.fixed:has(button[aria-expanded].menu) :is(button, a, .text-cream, .text-cream-dark, .text-sand, .text-golden, .text-accent),
+.loader.text-golden {
+  color: var(--polani-charcoal) !important;
+}
+.fixed:has(button[aria-expanded].menu) :is(a, button):focus-visible {
+  outline: 2px solid var(--polani-charcoal);
+  outline-offset: 2px;
+}
+.fixed:has(button[aria-expanded].menu) a[href$="/contact"] > button:hover {
+  background-color: var(--polani-gold);
+}
+.loader .bg-sand { background-color: var(--polani-muted-on-dark) !important; }
+
+/* Keep the existing logo slots and their transitions. */
+.fixed:has(button[aria-expanded].menu) a.relative > svg.text-golden:is([viewBox="0 0 35 35"], [viewBox="0 0 108 51"]),
+.loader > svg.text-golden[viewBox="0 0 35 35"] {
+  width: 5.5rem;
+  background: url('/__polani/plaza.png') center / contain no-repeat;
+}
+.loader > svg.text-golden[viewBox="0 0 35 35"] {
+  width: min(12rem, 70vw);
+}
+.fixed:has(button[aria-expanded].menu) a.flex-1 > svg.text-golden[viewBox="0 0 108 51"] {
+  width: min(12rem, 65vw);
+  background: url('/__polani/wordmark.png') center / contain no-repeat;
+}
+svg.text-golden:is([viewBox="0 0 35 35"], [viewBox="0 0 108 51"]) > * { opacity: 0; }
+
+h1.huge[class~="text-[10.5vw]"] {
+  max-inline-size: 94vw;
+  font-size: clamp(1.6rem, 6.8vw, 8rem) !important;
+  white-space: nowrap;
+  text-shadow: 0 3px 16px rgb(28 28 28 / 65%);
+}
+
+/* Warm Stone & Bronze for the desktop and mobile introduction stages. */
+:is(#Introduction, #IntroductionMobile) :is(.scroller, .scroller-mobile) > .sticky {
+  background:
+    radial-gradient(ellipse 74% 38% at 82% 112%, #8e8577 0%, #796b5e 30%, transparent 86%),
+    radial-gradient(ellipse 43% 57% at 89% 65%, #aa8c6322, transparent 88%),
+    linear-gradient(151deg, #423a32 0%, #423a32 42%, #51453d 76%, #60544a 100%);
+}
+
+:is(#Introduction, #IntroductionMobile) .leafs {
+  filter: grayscale(1);
+  opacity: 0.3;
+  mask-image: linear-gradient(to right, transparent, black 24%);
+}
+
+:is(#Introduction, #IntroductionMobile) .text-green:has(> .progress-num-1) {
+  color: var(--polani-muted-on-dark) !important;
+}
+
+/* Cover each SVG mask through its full morph with the new portrait crops. */
+#Introduction #frame1 image {
+  x: 0;
+  y: 0;
+  width: 613px;
+  height: 824px;
+}
+
+#Introduction #frame2 image,
+#IntroductionMobile image[clip-path="url(#introMobileClip2)"] {
+  x: 0;
+  y: 0;
+  width: 563px;
+  height: 730px;
+}
+
+#IntroductionMobile image[clip-path="url(#introMobileClip4)"] {
+  width: 563px;
+  height: 559px;
+}
+
+#IntroductionMobile.polani-second-panel .sticky-mobile > a[href$="/3d"] {
+  display: none;
+}
+
+@media (max-width: 767px) {
+  #IntroductionMobile .scroller-mobile > .sticky {
+    background:
+      radial-gradient(ellipse 100% 24% at 82% 111%, #8e8577, transparent 84%),
+      linear-gradient(164deg, #423a32 0%, #423a32 65%, #51453d 90%, #60544a 100%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :is(#Introduction, #IntroductionMobile) .leafs {
+    transform: none !important;
+  }
+}
+
+#Location .polani-location-stage {
+  position: relative;
+  display: grid;
+  min-height: 100svh;
+  overflow: clip;
+  isolation: isolate;
+  background: #33261f;
+}
+
+#Location .polani-location-art {
+  position: absolute;
+  inset: -7% 0;
+  width: 100%;
+  height: 114%;
+  object-fit: cover;
+  object-position: center 49%;
+}
+
+#Location .polani-location-shade {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(ellipse at 99% 5%, rgb(22 14 10 / 93%), rgb(22 14 10 / 66%) 24%, transparent 58%),
+    linear-gradient(0deg, rgb(22 14 10 / 83%), transparent 43%);
+}
+
+#Location .polani-location-content {
+  position: relative;
+  display: grid;
+  grid-template-rows: 1fr auto;
+  gap: clamp(5rem, 24vh, 17rem);
+  padding: clamp(7rem, 14vh, 11rem) clamp(2rem, 6vw, 8rem) clamp(2.5rem, 8vh, 7rem);
+  color: #fff7e9;
+}
+
+#Location .polani-location-quote {
+  width: min(100%, 25rem);
+  justify-self: end;
+  align-self: start;
+  font-size: clamp(1.125rem, 0.88rem + 0.48vw, 1.5rem);
+  line-height: 1.43;
+  text-wrap: pretty;
+}
+
+#Location .polani-location-quote strong {
+  color: #ffce86;
+  font-weight: 700;
+}
+
+#Location .polani-location-title {
+  align-self: end;
+  justify-self: start;
+  color: inherit;
+  font-size: clamp(3.5rem, 10vw, 11rem);
+  line-height: 0.86;
+  text-transform: uppercase;
+  translate: 0 calc(-1 * clamp(6rem, 19svh, 12rem));
+}
+
+@media (max-width: 767px) {
+  #Location .polani-location-art {
+    object-position: 49% center;
+  }
+
+  #Location .polani-location-shade {
+    background: linear-gradient(180deg, rgb(22 14 10 / 91%), rgb(22 14 10 / 76%) 34%, transparent 61%, rgb(22 14 10 / 85%));
+  }
+
+  #Location .polani-location-content {
+    padding: 7rem 1.5rem 3.25rem;
+  }
+
+  #Location .polani-location-quote {
+    width: min(100%, 22rem);
+    justify-self: start;
+  }
+
+  #Location .polani-location-title {
+    font-size: clamp(3.1rem, 12vw, 5.5rem);
+    translate: 0 calc(-1 * clamp(2.75rem, 6svh, 4rem));
+  }
+}

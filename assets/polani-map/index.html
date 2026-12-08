@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Polani Project Map</title>
+  <link rel="stylesheet" href="/__polani/map/maplibre-gl.css">
+  <link rel="stylesheet" href="/__polani/map/map.css">
+  <script src="/__polani/map/maplibre-gl.js" defer></script>
+  <script src="/__polani/map/map.mjs" type="module"></script>
+</head>
+<body>
+  <main class="project-map" aria-labelledby="map-title">
+    <header class="map-header">
+      <h2 id="map-title">Polani projects</h2>
+      <button class="overview" type="button" aria-pressed="true">All projects</button>
+    </header>
+    <ul class="project-list" aria-label="Projects"></ul>
+    <div class="map-view">
+      <div id="map" role="region" aria-label="Interactive Dallas–Fort Worth project map"></div>
+      <p class="map-status" role="status">Loading the Dallas–Fort Worth map…</p>
+      <div class="pitch-control" role="group" aria-label="Map view">
+        <button type="button" data-pitch="0" aria-pressed="false">2D</button>
+        <button type="button" data-pitch="52" aria-pressed="true">3D</button>
+      </div>
+      <figure class="property-photo" hidden>
+        <img alt="">
+        <figcaption></figcaption>
+      </figure>
+    </div>
+    <div class="project-details" aria-live="polite">
+      <p class="selected-address"></p>
+      <p class="project-note" hidden></p>
+      <a class="satellite" target="_blank" rel="noopener noreferrer" hidden>Google Satellite ↗</a>
+    </div>
+  </main>
+</body>
+</html>

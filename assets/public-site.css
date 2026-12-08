@@ -1,0 +1,89 @@
+.public-site {
+  --project-display: "Bodoni Moda", Didot, Georgia, serif;
+  margin: 0;
+  font: 1rem/1.5 Arial, sans-serif;
+  color: #1c1c1c;
+  background: #fdfbf7;
+}
+.public-site *, .public-site *::before, .public-site *::after { box-sizing: border-box; }
+.public-site :is(a, button) { color: inherit; }
+.public-site a { text-decoration: none; }
+.public-site button, .public-site input, .public-site select { font: inherit; }
+.public-site :focus-visible { outline: 2px solid #8d6934; outline-offset: 4px; }
+.public-site :is(.hero, .heading-1, .heading-2) { font-family: var(--project-display); font-weight: 400; line-height: 1; font-optical-sizing: auto; }
+.public-site h1.hero { font-size: clamp(3.5rem, 9.5vw, 11rem); letter-spacing: -.038em; }
+.public-site .polani-plaza-card h3 { font-size: clamp(2.35rem, 3.65vw, 4.8rem); letter-spacing: -.035em; }
+.public-site .polani-plaza-card .paragraph { margin: 0; }
+.public-site .tara-detail-share { border: 0; background: none; text-transform: uppercase; letter-spacing: .14em; text-decoration: underline; text-underline-offset: .2em; }
+.public-site .tara-detail-back:hover { text-decoration: underline; text-underline-offset: .2em; }
+.public-site .phase-panel select, .public-site .phase-panel input { font: inherit; }
+.public-site .phase-panel .phase-inquiry { color: #fff6e5; }
+.public-site .polani-signature a { color: inherit; }
+.public-site .polani-signature a:hover { color: #f0d29b; }
+
+.public-skip { position: fixed; inset: .5rem auto auto .5rem; z-index: 20; translate: 0 -160%; background: #fff9ed; padding: .65rem; }
+.public-skip:focus { translate: 0; }
+.public-nav {
+  position: absolute;
+  z-index: 10;
+  top: 1.25rem;
+  inset-inline: 0;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: .75rem;
+  width: min(40rem, calc(100% - 2rem));
+  min-height: 3.65rem;
+  padding: .35rem .55rem .35rem 1rem;
+  margin-inline: auto;
+  border-radius: 4rem;
+  background: #fffdf8;
+  color: #221f1a;
+}
+.public-nav details { position: relative; }
+.public-nav summary { display: flex; align-items: center; gap: .6rem; width: fit-content; min-height: 2.75rem; padding-inline: .35rem; list-style-type: none; cursor: pointer; font-size: .8rem; text-transform: uppercase; letter-spacing: .08em; }
+.public-nav summary::-webkit-details-marker { display: none; }
+.public-nav summary::before { content: ""; width: 1.5rem; height: .45rem; border-block: 1px solid currentColor; }
+.public-nav details nav { position: absolute; top: calc(100% + .7rem); left: -.65rem; min-width: 12rem; background: #fffdf8; padding: .5rem; border: 1px solid #d4c3a7; }
+.public-nav details nav a { display: block; min-height: 2.75rem; padding: .55rem .65rem; }
+.public-nav details nav a:hover { background: #f4e9d6; }
+.public-nav .public-home { display: grid; align-items: center; min-height: 2.75rem; }
+.public-nav .public-home img { display: block; width: 5.25rem; height: auto; }
+.public-nav .public-inquire { justify-self: end; white-space: nowrap; }
+.public-nav .public-inquire, .public-cta {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: .6rem;
+  min-height: 2.65rem;
+  padding: .4rem .9rem;
+  border: 1px solid #957a53;
+  border-radius: 3rem;
+  font-size: .8rem;
+  text-transform: uppercase;
+  letter-spacing: .07em;
+  transition: background-color 220ms ease;
+}
+.public-nav .public-inquire:is(:hover, :focus-visible), .public-cta:is(:hover, :focus-visible) { background: #f4e9d6; }
+.public-text {
+  min-height: 76svh;
+  max-width: 52rem;
+  padding: 8.5rem 6vw 5rem;
+  margin-inline: auto;
+}
+.public-text h1 { color: #8d6934; font-size: clamp(2.8rem, 6vw, 5rem); letter-spacing: -.035em; margin-block: 0 1.25rem; }
+.public-text p { max-width: 60ch; }
+.public-text .public-cta { margin-block: .7rem; }
+.public-text .public-text-link { text-decoration: underline; text-underline-offset: .2em; }
+.public-map { padding: 6.5rem 4.4vw 3rem; }
+.public-map h1 { font-size: clamp(2.5rem, 5.5vw, 5rem); margin: 0 0 1.4rem; color: #8d6934; }
+.public-map iframe { display: block; width: 100%; min-height: 52rem; border: 0; }
+
+@media (max-width: 22rem) {
+  .public-nav { gap: .25rem; padding-inline: .55rem; }
+  .public-nav .public-home img { width: 4.2rem; }
+  .public-nav summary::before { width: 1rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .public-nav .public-inquire, .public-cta { transition: none; }
+}

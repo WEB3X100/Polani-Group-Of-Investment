@@ -1,0 +1,190 @@
+@font-face {
+  font-family: "Bodoni Moda";
+  src: url("/__polani/project-display.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+.polani-signature {
+  box-sizing: border-box;
+  display: grid;
+  grid-template-columns: auto minmax(2rem, 1fr) auto;
+  gap: clamp(1rem, 2.6vw, 3rem);
+  align-items: center;
+  padding: 1.65rem 4.4vw;
+  color: #faf5e9;
+  background: linear-gradient(0deg, #15180fe8, #21231887),
+    #25291d url("/__polani/footer-landscape.webp") 50% 55% / cover no-repeat;
+}
+
+.polani-signature-brand {
+  display: flex;
+  min-height: 1.5rem;
+  align-items: center;
+  color: inherit;
+  text-decoration: none;
+  text-transform: uppercase;
+  font: 400 clamp(.95rem, 1.65vw, 1.35rem) / 1.2 var(--project-display, "Bodoni Moda", Georgia, serif);
+}
+.polani-signature-rule { height: 1px; background: #ede5d88a; }
+.polani-signature small { font-size: .65rem; line-height: 1.5; letter-spacing: .14em; text-transform: uppercase; }
+.polani-signature :focus-visible { outline: 2px solid #e4c28a; outline-offset: .3rem; }
+.polani-signature a:hover { color: #f0d29b; }
+
+.projects-hero {
+  position: relative;
+  isolation: isolate;
+  min-height: 83svh;
+  overflow: hidden;
+  display: grid;
+  align-items: center;
+  padding: 6rem 4.4vw 8rem;
+  color: #272119;
+  background: #eae0ce;
+}
+.projects-hero-photo, .projects-hero-photo img, .projects-hero::after { position: absolute; inset: 0; width: 100%; height: 100%; }
+.projects-hero-photo { z-index: -2; }
+.projects-hero-photo img { object-fit: cover; object-position: center; }
+.projects-hero::after { content: ""; z-index: -1; background: linear-gradient(90deg, #f9f5e9d9, #f9f5e98a 38%, #f9f5e900 67%); }
+.projects-hero-text { max-width: 41rem; }
+.projects-hero h1 { margin: 0 0 1.25rem; text-transform: uppercase; }
+.projects-hero p { max-width: 36ch; margin: 0; }
+.projects-hero-jump {
+  position: absolute;
+  bottom: 5%;
+  left: 4.4vw;
+  display: grid;
+  width: 3.25rem;
+  height: 3.25rem;
+  place-items: center;
+  border: 1px solid #514331;
+  border-radius: 50%;
+  background: #fdf9edab;
+  color: #514331;
+  transition: background-color 220ms ease, box-shadow 220ms ease;
+}
+.projects-hero-jump svg { transform: rotate(90deg); }
+.projects-hero-jump:is(:hover, :focus-visible) { background: #fdf9ed; box-shadow: 0 4px 12px #3d311c38; }
+.projects-hero-jump:focus-visible { outline: 2px solid #514331; outline-offset: 3px; }
+
+#Residences > #Hero:has(img[src*="projects-hero"]) img.background {
+  inset: 0;
+  height: 100%;
+  min-height: 0;
+  object-position: center;
+}
+#Residences > #Hero:has(img[src*="projects-hero"]) .trigger::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, #f9f5e9dd, #f9f5e955 66%);
+  pointer-events: none;
+}
+#Residences > #Hero:has(img[src*="projects-hero"]) :is(h1, .paragraph, a, button) {
+  isolation: isolate;
+  color: #272119 !important;
+}
+
+.polani-project-picker [hidden] { display: none; }
+.polani-project-picker-layout {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: clamp(1rem, 2vw, 2.25rem);
+  max-width: 110rem;
+  margin-inline: auto;
+}
+.polani-project-results { grid-column: 2; min-width: 0; }
+.polani-plaza-card {
+  width: min(100%, 35.25rem);
+  padding: clamp(.85rem, 1.32vw, 1.55rem);
+}
+.polani-plaza-card-media { aspect-ratio: 1 / 1.04; }
+.polani-plaza-card h3 { margin-block: clamp(.85rem, 1.65vw, 1.5rem) .45rem; }
+.polani-plaza-card-more svg { transition: translate 220ms ease; }
+.polani-plaza-card:is(:hover, :focus-visible) .polani-plaza-card-more svg { translate: .25rem 0; }
+.plaza-card-facts { display: grid; gap: .15rem; margin: .75rem 0 0; font-size: .9rem; }
+.plaza-card-facts div { display: flex; align-items: baseline; flex-wrap: wrap; column-gap: .5rem; }
+.plaza-card-facts dt { color: #615341; }
+.plaza-card-facts dd { margin: 0; }
+.phase-empty { padding-block: 1rem; max-width: 31ch; }
+
+.phase-panel {
+  box-sizing: border-box;
+  min-width: 0;
+  padding: clamp(1rem, 2vw, 1.8rem);
+  color: #faf5ec;
+  color-scheme: dark;
+  background: linear-gradient(147deg, #302b25, #21201e 66%);
+  font-variant-numeric: tabular-nums;
+}
+.phase-panel h2 { margin: 1.35rem 0 .35rem; color: #fff8e9; font-size: clamp(2rem, 2.7vw, 3.15rem); line-height: 1; }
+.phase-intro { color: #ead0a2; font-size: .82rem; margin: 0; }
+.phase-panel :is(dt, label, .phase-assumptions, .phase-share) { color: #e2d8ca; }
+.phase-filter-row { display: flex; justify-content: space-between; align-items: end; gap: .75rem; }
+.phase-filter-row > label { flex: 1; max-width: 16rem; }
+.phase-filter-row > span { padding-block: .65rem; flex-shrink: 0; font-size: .8rem; }
+.phase-headline, .phase-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .8rem 1rem; }
+.phase-headline { padding-block: .9rem; margin-block: .5rem 0; border-bottom: 1px solid #f0dfc746; }
+.phase-headline dt { font-size: .82rem; }
+.phase-headline dd { margin: .2rem 0 0; font-size: clamp(1.25rem, 1.75vw, 1.7rem); font-weight: 600; }
+.phase-fields { margin-top: .8rem; }
+.phase-panel label { display: block; min-width: 0; font-size: .8rem; line-height: 1.35; }
+.phase-panel :is(input[type="number"], select) {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  min-height: 2.65rem;
+  margin-top: .35rem;
+  padding: .25rem .5rem;
+  border: 1px solid #b7a4858a;
+  border-radius: 0;
+  background: #272522;
+  color: #faf5ec;
+  font: inherit;
+}
+.phase-panel :is(select, input, a):focus-visible { outline: 2px solid #e4c28a; outline-offset: 3px; }
+.phase-panel input[type="range"] { display: block; width: 100%; height: 2.65rem; margin: .15rem 0 0; accent-color: #dcb778; }
+.phase-panel input:disabled { opacity: .5; }
+.phase-progress output { color: #ffe1a8; }
+.phase-error { color: #ffd7bb; font-size: .8rem; margin: .55rem 0 0; }
+.phase-schedule { list-style: none; display: grid; gap: .65rem; margin: .95rem 0; padding: 0; }
+.phase-schedule li { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: .7rem; align-items: center; font-size: .82rem; }
+.phase-schedule strong, .phase-share { text-align: right; }
+.phase-schedule li[aria-current] { color: #ffe1a8; }
+.phase-allocation-bar { height: 3px; background: #dfcea52e; }
+.phase-allocation-bar span { display: block; height: 100%; background: #c6a467; }
+.phase-schedule [data-stage="upcoming"] .phase-allocation-bar span { background: #a38c68; }
+.phase-results { margin: 0; border-block: 1px solid #f0dfc746; padding: .45rem 0; }
+.phase-results div { display: grid; grid-template-columns: 1fr auto; gap: .5rem; align-items: baseline; padding-block: .24rem; font-size: .83rem; }
+.phase-results dd { margin: 0; font-weight: 600; text-align: right; white-space: nowrap; }
+.phase-results div:last-child dd { color: #ffe1a8; }
+.phase-availability { margin: .85rem 0 .35rem; font-size: .9rem; }
+.phase-availability strong { color: #ffe1a8; }
+.phase-assumptions { margin: 0 0 .8rem; font-size: .78rem; line-height: 1.45; max-width: 55ch; }
+.phase-panel .phase-inquiry { border-color: #d6b680; color: #fff6e5; }
+.phase-panel .phase-inquiry svg { color: #ebc98d; }
+.phase-panel .phase-inquiry:is(:hover, :focus-visible) { background: #684f2f; }
+
+.tara-detail-back { gap: .55rem; padding-inline: .15rem; text-transform: uppercase; font-size: .875rem; }
+.tara-detail-back svg { transform: rotate(180deg); color: #9c7740; transition: translate 220ms ease; }
+.tara-detail-back:is(:hover, :focus-visible) svg { translate: -.2rem 0; }
+.tara-detail .tara-detail-figure img { background: transparent; transition: transform 280ms ease; }
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .tara-detail-figure:hover img { transform: translateY(-.3rem); }
+}
+.project-sr-only { position: absolute; width: 1px; height: 1px; clip-path: inset(50%); overflow: hidden; white-space: nowrap; }
+
+@media (max-width: 76rem) {
+  .polani-project-picker-layout { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 48rem) {
+  .projects-hero { min-height: 75svh; }
+  .projects-hero::after { background: linear-gradient(90deg, #f9f5e9e6, #f9f5e99c 63%, #f9f5e924); }
+  .polani-project-picker-layout { grid-template-columns: minmax(0, 1fr); }
+  .polani-project-results { grid-column: auto; }
+  .polani-signature { grid-template-columns: 1fr; gap: .65rem; padding-block: 1.4rem; }
+  .polani-signature-rule { width: 4rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tara-detail-back svg, .projects-hero-jump, .polani-plaza-card-more svg { transition: none; }
+}

@@ -1,28 +1,11 @@
 # Polani Group of Investments
 
-This repository contains the static website for Polani Group of Investments. The landing page includes a rotating project showcase, a scroll-driven development journey, a property portfolio, and an inquiry form preview.
+The site is published on [Vercel](https://polani-group-of-investments.vercel.app/). The original homepage, Projects, Tara Farms Plaza, interactive map, inquiry and privacy pages build to static HTML. The resulting site serves its own page assets.
 
-[View the live website](https://polani-group-of-investments.vercel.app/)
+## Build locally
 
-## Run locally
+Run `node scripts/build-site.mjs` from the repository root with Node.js 22 or later. Serve the `dist/` directory with a static server that supports extensionless HTML URLs. Vercel uses the build command and output directory in `vercel.json`.
 
-Use Python 3 to serve the repository root. The site uses plain HTML, CSS, and JavaScript and requires no build step.
+## Projects
 
-```sh
-python3 -m http.server 8000 --bind 127.0.0.1
-```
-
-[Open the local preview](http://127.0.0.1:8000/)
-
-## Edit the site
-
-- `index.html` contains the page, navigation, slideshow, and development journey.
-- `assets/` and `review/` contain images and logos used by the page.
-- `portfolio-returns.css` and `portfolio-returns.js` control the return charts.
-- `portfolio-returns.json` contains publication-approved return data. The live site shows an unavailable state for missing figures. Localhost can show clearly labeled sample data.
-
-The inquiry form previews submissions in the browser. It does not deliver them.
-
-## Deploy
-
-The site is hosted as static files on Vercel. Deploy the repository root to the existing Polani project with no build command.
+The calculator runs in the browser. Its costs, availability and return inputs are illustrative. Adjust the funding schedule and defaults in `assets/project-investment.mjs`. Inquiry links open an email draft addressed to Polani. Visitors send the message from their own email app.
