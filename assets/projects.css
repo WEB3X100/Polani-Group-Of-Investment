@@ -185,6 +185,9 @@
   .polani-signature { grid-template-columns: 1fr; gap: .65rem; padding-block: 1.4rem; }
   .polani-signature-rule { width: 4rem; }
 }
+@media (max-width: 36rem) {
+  .phase-fields :is(label:has(select), .phase-progress) { grid-column: 1 / -1; }
+}
 @media (prefers-reduced-motion: reduce) {
   .tara-detail-back svg, .projects-hero-jump, .polani-plaza-card-more svg { transition: none; }
 }
