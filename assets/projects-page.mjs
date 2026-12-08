@@ -3,7 +3,7 @@ import { milestones, example, dollars, compactDollars, calculateScenario } from 
 export const projectsPath = '/en/residences';
 export const taraPath = projectsPath + '/a-1-01';
 export const projectEmail = 'Info@polaniginvestments.com';
-export const taraInquire = '/en/contact?project=tara-farms';
+export const contactPath = '/en/contact';
 export const projectsHeroImage = '/__polani/projects-hero.webp';
 export const projectsHeroMobileImage = '/__polani/projects-hero-mobile.webp';
 export const taraStudioImage = '/__polani/tara-farms-cutout.webp';
@@ -54,7 +54,7 @@ const calculator = `
     </dl>
     <p class="phase-availability"><strong>${example.lots} open lots</strong> in this example</p>
     <p class="phase-assumptions">Completion is weighted by the funding schedule. Earlier phases are fully funded. Payout includes the original commitment. Example costs, lots and returns exclude fees and taxes.</p>
-    <a class="tara-detail-request phase-inquiry" href="${taraInquire}">Submit an inquiry ${arrow}</a>
+    <a class="tara-detail-request phase-inquiry" href="${contactPath}">Submit an inquiry ${arrow}</a>
   </div>`;
 
 export const pickerMarkup = `
@@ -86,7 +86,7 @@ export const taraMarkup = `
     <div class="tara-detail-copy">
       <dl class="tara-detail-metrics">${taraMetrics.map(([label, value]) => '<div><dt>' + label + '</dt><dd>' + value + '</dd></div>').join('')}</dl>
       <p class="paragraph tara-detail-description">${taraDescription}</p>
-      <div class="tara-detail-actions"><a class="tara-detail-request" href="${taraInquire}">Submit a request ${arrow}</a><button type="button" class="tara-detail-share link">Share</button><span class="project-sr-only" role="status" data-share-status></span></div>
+      <div class="tara-detail-actions"><a class="tara-detail-request" href="${contactPath}">Submit a request ${arrow}</a><button type="button" class="tara-detail-share link">Share</button><span class="project-sr-only" role="status" data-share-status></span></div>
     </div>
   </div>`;
 

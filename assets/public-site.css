@@ -1,7 +1,5 @@
 .public-site {
-  --project-display: "Bodoni Moda", Didot, Georgia, serif;
   margin: 0;
-  font: 1rem/1.5 Arial, sans-serif;
   color: #1c1c1c;
   background: #fdfbf7;
 }
@@ -10,17 +8,17 @@
 .public-site a { text-decoration: none; }
 .public-site button, .public-site input, .public-site select { font: inherit; }
 .public-site :focus-visible { outline: 2px solid #8d6934; outline-offset: 4px; }
-.public-site :is(.hero, .heading-1, .heading-2) { font-family: var(--project-display); font-weight: 400; line-height: 1; font-optical-sizing: auto; }
+.public-site :is(.hero, .heading-1, .heading-2) { line-height: 1; }
 .public-site h1.hero { font-size: clamp(3.5rem, 9.5vw, 11rem); letter-spacing: -.038em; }
 .public-site .polani-plaza-card h3 { font-size: clamp(2.35rem, 3.65vw, 4.8rem); letter-spacing: -.035em; }
 .public-site .polani-plaza-card .paragraph { margin: 0; }
 .public-site .tara-detail-share { border: 0; background: none; text-transform: uppercase; letter-spacing: .14em; text-decoration: underline; text-underline-offset: .2em; }
 .public-site .tara-detail-back:hover { text-decoration: underline; text-underline-offset: .2em; }
-.public-site .phase-panel select, .public-site .phase-panel input { font: inherit; }
+.public-site .phase-panel :is(select, input) { font-size: var(--polani-text-size); }
 .public-site .phase-panel .phase-inquiry { color: #fff6e5; }
 
-.public-skip { position: fixed; inset: .5rem auto auto .5rem; z-index: 20; translate: 0 -160%; background: #fff9ed; padding: .65rem; }
-.public-skip:focus { translate: 0; }
+.public-skip { position: fixed; inset: .5rem auto auto .5rem; z-index: 20; translate: 0 -160%; clip-path: inset(50%); background: #fff9ed; padding: .65rem; }
+.public-skip:focus { translate: 0; clip-path: none; }
 .public-nav {
   position: absolute;
   z-index: 10;
@@ -73,10 +71,43 @@
 .public-text p { max-width: 60ch; }
 .public-text .public-cta { margin-block: .7rem; }
 .public-text .public-text-link { text-decoration: underline; text-underline-offset: .2em; }
+.public-contact {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: clamp(1.75rem, 5vw, 5rem);
+  max-width: 75rem;
+  align-items: start;
+}
+.public-contact .contact-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }
+.public-contact .contact-fields label { display: grid; min-width: 0; gap: .35rem; font-size: var(--polani-label-size); }
+.public-contact .public-text-link { display: inline-flex; align-items: center; min-height: 1.5rem; }
+.public-contact .public-text-link:is(:hover, :focus-visible) { color: #8d6934; text-decoration-thickness: 2px; }
+.public-contact :is(input, select) {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  min-height: 2.85rem;
+  padding: .45rem .6rem;
+  border: 1px solid #9d8768;
+  border-radius: 0;
+  background: #fffdfa;
+  color: #1c1c1c;
+  font-size: var(--polani-text-size);
+}
+.public-contact .contact-note { margin: 1rem 0; color: #615341; font-size: var(--polani-label-size); }
+.public-contact .button { background: transparent; cursor: pointer; }
+.public-contact .button:is(:hover, :focus-visible) { background: #f4e9d6; }
+.public-contact .contact-status:empty { display: none; }
 .public-map { padding: 6.5rem 4.4vw 3rem; }
 .public-map h1 { font-size: clamp(2.5rem, 5.5vw, 5rem); margin: 0 0 1.4rem; color: #8d6934; }
 .public-map iframe { display: block; width: 100%; min-height: 52rem; border: 0; }
 
+@media (max-width: 48rem) {
+  .public-contact { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 36rem) {
+  .public-contact .contact-fields { grid-template-columns: minmax(0, 1fr); }
+}
 @media (max-width: 22rem) {
   .public-nav { gap: .25rem; padding-inline: .55rem; }
   .public-nav .public-home img { width: 4.2rem; }

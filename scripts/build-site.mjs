@@ -1,7 +1,8 @@
 import { copyFile, cp, mkdir, readFile, writeFile } from 'node:fs/promises';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { footerIncludes, pages, publicFooter, publicOrigin } from '../assets/public-pages.mjs';
+import { footerIncludes, pages, publicFooter, publicOrigin, renderContactPage } from '../assets/public-pages.mjs';
+import { contactPath, projectEmail } from '../assets/projects-page.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const output = resolve(root, 'dist');
@@ -10,9 +11,17 @@ const home = await readFile(source, 'utf8');
 if (!home.includes('id="contact-form"') || home.includes('belgradearbor.rs')) {
   throw new Error('The build needs the original Polani homepage from main.');
 }
+const originalContactForm = home.match(/<form class="contact-form" id="contact-form"[^>]*>[\s\S]*?<\/form>/)?.[0];
+if (!originalContactForm) throw new Error('The homepage contact form is missing.');
+const contactForm = originalContactForm
+  .replace('method="post"', 'action="mailto:' + projectEmail + '" method="post" enctype="text/plain"')
+  .replace('All fields are required. Preview only. Your details stay in this tab.', 'All fields are required. Opens an email draft for you to send.')
+  .replace('class="button" type="submit" disabled>Preview inquiry', 'class="button public-cta" type="submit">Email Polani');
+const builtPages = new Map([...pages, [contactPath, renderContactPage(contactForm)]]);
 
 const siteAssets = {
   'theme.css': 'polani-theme.css',
+  'site-typography.css': 'assets/site-typography.css',
   'public-site.css': 'assets/public-site.css',
   'projects.css': 'assets/projects.css',
   'project-investment.mjs': 'assets/project-investment.mjs',
@@ -28,6 +37,7 @@ const siteAssets = {
   'footer-background.webp': 'assets/polani-footer-background.webp',
   'site-footer.css': 'assets/site-footer.css',
   'footer-controls.js': 'assets/footer-controls.js',
+  'contact-controls.js': 'assets/contact-controls.js',
 };
 
 await Promise.all(['__polani', 'assets'].map((path) => mkdir(join(output, path), { recursive: true })));
@@ -40,7 +50,8 @@ await Promise.all([
 ]);
 
 const homepage = home
-  .replace('</head>', footerIncludes + '</head>')
+  .replace('</head>', footerIncludes + '<link rel="stylesheet" href="/__polani/site-typography.css"></head>')
+  .replace('<body>', '<body class="polani-site">')
   .replaceAll(/(src|href|srcset)="(assets\/|portfolio-returns)/g, '$1="/$2')
   .replaceAll(/(,\s+)assets\//g, '$1/assets/')
   .replace('<a href="#portfolio">Portfolio</a>', '<a href="/en/residences">Projects</a>')
@@ -52,11 +63,11 @@ await writeFile(join(output, 'index.html'), homepage);
 await writeFile(join(output, 'robots.txt'), 'User-agent: *\nDisallow:\nSitemap: ' + publicOrigin + '/sitemap.xml\n');
 await writeFile(join(output, 'sitemap.xml'), '<?xml version="1.0" encoding="UTF-8"?>\n'
   + '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
-  + [...pages.keys()].filter((path) => path !== '/404').map((path) => '<url><loc>' + publicOrigin + path + '</loc></url>').join('\n')
+  + [...builtPages.keys()].filter((path) => path !== '/404').map((path) => '<url><loc>' + publicOrigin + path + '</loc></url>').join('\n')
   + '\n</urlset>\n');
-await Promise.all([...pages].map(async ([path, html]) => {
+await Promise.all([...builtPages].map(async ([path, html]) => {
   const target = join(output, path.slice(1) + '.html');
   await mkdir(dirname(target), { recursive: true });
   await writeFile(target, html);
 }));
-console.log('Built the Polani homepage and ' + pages.size + ' standalone pages.');
+console.log('Built the Polani homepage and ' + builtPages.size + ' standalone pages.');

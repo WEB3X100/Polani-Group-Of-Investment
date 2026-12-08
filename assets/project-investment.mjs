@@ -103,11 +103,6 @@ function initializeCalculator(panel) {
 if (typeof document !== 'undefined') {
   const mount = () => document.querySelectorAll('[data-phase-calculator]').forEach(initializeCalculator);
   mount();
-  const projectEmail = document.querySelector('[data-project-email]');
-  if (projectEmail && new URLSearchParams(location.search).get('project') === 'tara-farms') {
-    projectEmail.href = projectEmail.href.replace('Polani%20project%20inquiry', 'Tara%20Farms%20Plaza%20inquiry');
-    projectEmail.textContent = 'Email about Tara Farms Plaza';
-  }
   if (!document.querySelector('.public-site')) {
     new MutationObserver(mount).observe(document.body, { childList: true, subtree: true });
   }

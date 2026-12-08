@@ -1,0 +1,36 @@
+@font-face {
+  font-family: "Bodoni Moda";
+  src: url("/__polani/project-display.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+:root {
+  --polani-display-font: "Bodoni Moda", Didot, Georgia, serif;
+  --polani-body-font: Arial, sans-serif;
+  --polani-text-size: 1rem;
+  --polani-label-size: .875rem;
+  --polani-note-size: .8125rem;
+  --polani-text-leading: 1.5;
+  --polani-label-leading: 1.4;
+  --polani-value-weight: 600;
+}
+
+.polani-site {
+  font-family: var(--polani-body-font);
+  font-size: var(--polani-text-size);
+  line-height: var(--polani-text-leading);
+}
+
+.polani-site :is(h1, h2, h3) {
+  font-family: var(--polani-display-font);
+  font-weight: 400;
+  font-optical-sizing: auto;
+}
+
+.polani-site :is(button, input, select, textarea) { font-family: inherit; }
+
+.polani-site :is(dd, time, input[type="number"], output) {
+  font-variant-numeric: lining-nums tabular-nums;
+}

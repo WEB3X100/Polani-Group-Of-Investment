@@ -1,11 +1,3 @@
-@font-face {
-  font-family: "Bodoni Moda";
-  src: url("/__polani/project-display.woff2") format("woff2");
-  font-weight: 400;
-  font-style: normal;
-  font-display: swap;
-}
-
 .projects-hero {
   position: relative;
   isolation: isolate;
@@ -76,7 +68,7 @@
 .polani-plaza-card h3 { margin-block: clamp(.85rem, 1.65vw, 1.5rem) .45rem; }
 .polani-plaza-card-more svg { transition: translate 220ms ease; }
 .polani-plaza-card:is(:hover, :focus-visible) .polani-plaza-card-more svg { translate: .25rem 0; }
-.plaza-card-facts { display: grid; gap: .15rem; margin: .75rem 0 0; font-size: .9rem; }
+.plaza-card-facts { display: grid; gap: .15rem; margin: .75rem 0 0; font-size: var(--polani-label-size, .875rem); }
 .plaza-card-facts div { display: flex; align-items: baseline; flex-wrap: wrap; column-gap: .5rem; }
 .plaza-card-facts dt { color: #615341; }
 .plaza-card-facts dd { margin: 0; }
@@ -89,20 +81,23 @@
   color: #faf5ec;
   color-scheme: dark;
   background: linear-gradient(147deg, #302b25, #21201e 66%);
-  font-variant-numeric: tabular-nums;
+  font-family: var(--polani-body-font, Arial, sans-serif);
+  font-size: var(--polani-text-size, 1rem);
+  line-height: var(--polani-text-leading, 1.5);
+  font-variant-numeric: lining-nums tabular-nums;
 }
 .phase-panel h2 { margin: 1.35rem 0 .35rem; color: #fff8e9; font-size: clamp(2rem, 2.7vw, 3.15rem); line-height: 1; }
-.phase-intro { color: #ead0a2; font-size: .82rem; margin: 0; }
+.phase-intro { color: #ead0a2; font-size: var(--polani-label-size, .875rem); margin: 0; }
 .phase-panel :is(dt, label, .phase-assumptions, .phase-share) { color: #e2d8ca; }
 .phase-filter-row { display: flex; justify-content: space-between; align-items: end; gap: .75rem; }
 .phase-filter-row > label { flex: 1; max-width: 16rem; }
-.phase-filter-row > span { padding-block: .65rem; flex-shrink: 0; font-size: .8rem; }
+.phase-filter-row > span { padding-block: .65rem; flex-shrink: 0; font-size: var(--polani-label-size, .875rem); }
 .phase-headline, .phase-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .8rem 1rem; }
 .phase-headline { padding-block: .9rem; margin-block: .5rem 0; border-bottom: 1px solid #f0dfc746; }
-.phase-headline dt { font-size: .82rem; }
-.phase-headline dd { margin: .2rem 0 0; font-size: clamp(1.25rem, 1.75vw, 1.7rem); font-weight: 600; }
+.phase-headline dt { font-size: var(--polani-label-size, .875rem); }
+.phase-headline dd { margin: .2rem 0 0; font-size: clamp(1.25rem, 1.75vw, 1.7rem); font-weight: var(--polani-value-weight, 600); }
 .phase-fields { margin-top: .8rem; }
-.phase-panel label { display: block; min-width: 0; font-size: .8rem; line-height: 1.35; }
+.phase-panel label { display: block; min-width: 0; font-size: var(--polani-label-size, .875rem); line-height: var(--polani-label-leading, 1.4); }
 .phase-panel :is(input[type="number"], select) {
   display: block;
   width: 100%;
@@ -114,27 +109,30 @@
   border-radius: 0;
   background: #272522;
   color: #faf5ec;
-  font: inherit;
+  font-family: inherit;
+  font-size: var(--polani-text-size, 1rem);
+  font-variant-numeric: inherit;
 }
 .phase-panel :is(select, input, a):focus-visible { outline: 2px solid #e4c28a; outline-offset: 3px; }
 .phase-panel input[type="range"] { display: block; width: 100%; height: 2.65rem; margin: .15rem 0 0; accent-color: #dcb778; }
 .phase-panel input:disabled { opacity: .5; }
 .phase-progress output { color: #ffe1a8; }
-.phase-error { color: #ffd7bb; font-size: .8rem; margin: .55rem 0 0; }
+.phase-error { color: #ffd7bb; font-size: var(--polani-label-size, .875rem); margin: .55rem 0 0; }
 .phase-schedule { list-style: none; display: grid; gap: .65rem; margin: .95rem 0; padding: 0; }
-.phase-schedule li { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: .7rem; align-items: center; font-size: .82rem; }
+.phase-schedule li { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: .7rem; align-items: center; font-size: var(--polani-label-size, .875rem); }
 .phase-schedule strong, .phase-share { text-align: right; }
+.phase-schedule strong { font-weight: var(--polani-value-weight, 600); }
 .phase-schedule li[aria-current] { color: #ffe1a8; }
 .phase-allocation-bar { height: 3px; background: #dfcea52e; }
 .phase-allocation-bar span { display: block; height: 100%; background: #c6a467; }
 .phase-schedule [data-stage="upcoming"] .phase-allocation-bar span { background: #a38c68; }
 .phase-results { margin: 0; border-block: 1px solid #f0dfc746; padding: .45rem 0; }
-.phase-results div { display: grid; grid-template-columns: 1fr auto; gap: .5rem; align-items: baseline; padding-block: .24rem; font-size: .83rem; }
-.phase-results dd { margin: 0; font-weight: 600; text-align: right; white-space: nowrap; }
+.phase-results div { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .5rem; align-items: baseline; padding-block: .24rem; }
+.phase-results dd { margin: 0; font-weight: var(--polani-value-weight, 600); text-align: right; white-space: nowrap; }
 .phase-results div:last-child dd { color: #ffe1a8; }
-.phase-availability { margin: .85rem 0 .35rem; font-size: .9rem; }
+.phase-availability { margin: .85rem 0 .35rem; }
 .phase-availability strong { color: #ffe1a8; }
-.phase-assumptions { margin: 0 0 .8rem; font-size: .78rem; line-height: 1.45; max-width: 55ch; }
+.phase-assumptions { margin: 0 0 .8rem; font-size: var(--polani-label-size, .875rem); line-height: var(--polani-text-leading, 1.5); max-width: 55ch; }
 .phase-panel .phase-inquiry { border-color: #d6b680; color: #fff6e5; }
 .phase-panel .phase-inquiry svg { color: #ebc98d; }
 .phase-panel .phase-inquiry:is(:hover, :focus-visible) { background: #684f2f; }

@@ -1,11 +1,3 @@
-@font-face {
-  font-family: "Bodoni Moda";
-  src: url("/__polani/project-display.woff2") format("woff2");
-  font-weight: 400;
-  font-style: normal;
-  font-display: swap;
-}
-
 .polani-footer {
   padding-bottom: clamp(2rem, 5vw, 4rem);
   color: #f7f3ec;
@@ -26,7 +18,9 @@
   display: block;
   padding: clamp(3rem, 7vw, 6.25rem) 4.4vw clamp(2rem, 5vw, 4rem);
   border: 0;
-  font: .95rem/1.45 Arial, sans-serif;
+  font-family: var(--polani-body-font);
+  font-size: var(--polani-text-size);
+  line-height: var(--polani-text-leading);
   text-align: start;
   letter-spacing: normal;
 }
@@ -40,11 +34,11 @@
 }
 .polani-footer-content h2, .polani-footer-signoff > p {
   margin: 0;
-  font-family: "Bodoni Moda", Georgia, serif;
+  font-family: var(--polani-display-font);
   font-weight: 400;
   text-transform: uppercase;
 }
-.polani-footer-content h2 { max-width: 16ch; font-size: clamp(2.65rem, 4.15vw, 4.5rem); line-height: 1.13; letter-spacing: -.03em; }
+.polani-footer-content h2 { max-width: 16ch; font-size: clamp(2.25rem, 4.15vw, 4.5rem); line-height: 1.13; letter-spacing: -.03em; text-wrap: balance; }
 .polani-footer-content section > p { margin: 1.75rem 0 1.55rem; }
 .polani-footer-native nav { display: block; }
 .polani-footer-native nav ul:first-child { text-transform: uppercase; }
@@ -57,7 +51,7 @@
 
 .polani-footer-form { display: grid; gap: 1.35rem; max-width: 26.5rem; }
 .polani-footer-names { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }
-.polani-footer-form label { display: grid; min-width: 0; color: #e5bf7d; font-size: .86rem; letter-spacing: .02em; text-transform: uppercase; }
+.polani-footer-form label { display: grid; min-width: 0; color: #e5bf7d; font-size: var(--polani-label-size); letter-spacing: .02em; text-transform: uppercase; }
 .polani-footer-form input:not([type="checkbox"]) {
   box-sizing: border-box;
   display: block;
@@ -69,12 +63,13 @@
   border-radius: 0;
   background: transparent;
   color: inherit;
-  font: inherit;
+  font-family: inherit;
+  font-size: var(--polani-text-size);
 }
 .polani-footer-consent { display: grid; grid-template-columns: auto 1fr; gap: .65rem; align-items: start; font-size: .9rem; color: #e5bf7d; }
 .polani-footer-consent input { margin: .23rem 0 0; accent-color: #d8ae65; }
 .polani-footer-consent label { display: inline; letter-spacing: normal; text-transform: none; font-size: inherit; }
-.polani-footer-consent a { text-decoration: underline; text-underline-offset: .18em; }
+.polani-footer-consent a { display: inline-block; min-height: 1.5rem; text-decoration: underline; text-underline-offset: .18em; }
 .polani-footer-form button {
   width: fit-content;
   min-height: 2.75rem;
@@ -89,7 +84,8 @@
   text-decoration: underline;
   text-underline-offset: .22em;
 }
-.polani-footer-form small { margin-top: -.95rem; color: #e2d8ca; font-size: .75rem; }
+.polani-footer-form button:is(:hover, :focus-visible) { text-decoration-thickness: 2px; }
+.polani-footer-form small { margin-top: -.95rem; color: #e2d8ca; font-size: var(--polani-note-size); }
 .polani-footer-native .polani-footer-signoff { display: flex; align-items: end; justify-content: space-between; gap: 2rem; }
 .polani-footer-native .polani-footer-signoff > p { max-width: 18ch; font-size: clamp(2.5rem, 6.85vw, 7.5rem); line-height: 1.04; text-align: right; text-wrap: balance; letter-spacing: -.04em; }
 .polani-footer-native .polani-footer-signoff > small { flex-shrink: 0; margin-bottom: -.4em; }

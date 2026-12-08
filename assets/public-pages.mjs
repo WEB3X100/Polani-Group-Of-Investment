@@ -1,4 +1,4 @@
-import { pickerMarkup, projectEmail, projectsDescription, projectsHeroImage, projectsHeroMarkup, projectsPath, taraMarkup, taraPath, taraStudioImage } from './projects-page.mjs';
+import { contactPath, pickerMarkup, projectEmail, projectsDescription, projectsHeroImage, projectsHeroMarkup, projectsPath, taraMarkup, taraPath, taraStudioImage } from './projects-page.mjs';
 
 export const publicOrigin = 'https://polani-group-of-investments.vercel.app';
 export const footerIncludes = '<link rel="stylesheet" href="/__polani/site-footer.css"><script src="/__polani/footer-controls.js" defer></script>';
@@ -60,7 +60,7 @@ const header = `
   <a class="public-inquire" href="/en/contact">Inquire</a>
 </header>`;
 
-function page({ path, title, description, main, socialImage = projectsHeroImage }) {
+function page({ path, title, description, main, script, socialImage = projectsHeroImage }) {
   const metadata = title + ' | Polani Group of Investments';
   return `<!doctype html><html lang="en"><head>
   <meta charset="utf-8">
@@ -74,11 +74,13 @@ function page({ path, title, description, main, socialImage = projectsHeroImage 
   <title>${metadata}</title>
   <link rel="icon" href="/__polani/favicon.png" type="image/png">
   <link rel="stylesheet" href="/__polani/theme.css">
+  <link rel="stylesheet" href="/__polani/site-typography.css">
   <link rel="stylesheet" href="/__polani/public-site.css">
   <link rel="stylesheet" href="/__polani/projects.css">
   ${footerIncludes}
   <script type="module" src="/__polani/project-investment.mjs"></script>
-  </head><body class="public-site">${header}${main}${publicFooter}</body></html>\n`;
+  ${script ? '<script src="' + script + '" defer></script>' : ''}
+  </head><body class="public-site polani-site">${header}${main}${publicFooter}</body></html>\n`;
 }
 
 export const projectsPage = page({
@@ -92,16 +94,21 @@ export const taraPage = page({
   main: '<main id="page-content"><section class="tara-detail">' + taraMarkup + '</section></main>',
 });
 
-export const contactPage = page({
-  path: '/en/contact', title: 'Submit an inquiry', description: 'Contact Polani Group of Investments about project details and availability.',
-  main: `<main class="public-text" id="page-content">
-    <h1 class="heading-1">Submit an inquiry</h1>
-    <p>For project details, availability, or an introduction, email our team. The button opens your email app so you can review and send your message.</p>
-    <a class="public-cta" href="mailto:${projectEmail}?subject=Polani%20project%20inquiry" data-project-email>Email Polani</a>
-    <p><a class="public-text-link" href="mailto:${projectEmail}">${projectEmail}</a></p>
-    <p><a class="public-text-link" href="${projectsPath}#Picker">Back to projects</a></p>
-  </main>`,
-});
+export function renderContactPage(contactForm) {
+  return page({
+    path: contactPath, title: 'Contact', description: 'Contact Polani Group of Investments to discuss real estate projects and availability.',
+    script: '/__polani/contact-controls.js',
+    main: `<main class="public-text public-contact" id="page-content">
+      <div>
+        <h1 class="heading-1">Contact</h1>
+        <p>Tell us what type of property you’re interested in and when you’re looking to move forward.</p>
+        <p><a class="public-text-link" href="mailto:${projectEmail}">${projectEmail}</a></p>
+        <p><a class="public-text-link" href="tel:+12144058566">+1 (214) 405-8566</a></p>
+      </div>
+      ${contactForm}
+    </main>`,
+  });
+}
 
 export const mapPage = page({
   path: '/en/3d', title: '3D Project Map', description: 'Explore Polani project locations across Dallas–Fort Worth on an interactive map.',
@@ -124,6 +131,6 @@ export const notFoundPage = page({
 });
 
 export const pages = new Map([
-  [projectsPath, projectsPage], [taraPath, taraPage], ['/en/contact', contactPage],
+  [projectsPath, projectsPage], [taraPath, taraPage],
   ['/en/3d', mapPage], ['/en/privacy-policy', privacyPage], ['/404', notFoundPage],
 ]);
