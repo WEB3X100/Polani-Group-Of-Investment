@@ -8,7 +8,6 @@ export const projectsHeroImage = '/__polani/projects-hero.webp';
 export const projectsHeroMobileImage = '/__polani/projects-hero-mobile.webp';
 export const taraStudioImage = '/__polani/tara-farms-cutout.webp';
 export const taraStudioMobileImage = '/__polani/tara-farms-cutout-mobile.webp';
-export const footerImage = '/__polani/footer-landscape.webp';
 export const taraDescription = 'Tara Farms Plaza is a neighborhood retail center on North Powell Parkway in Anna, Texas. Its brick storefronts face a shared parking court and house a mix of shops, local services, and a fitness club.';
 export const projectsDescription = 'Explore Polani’s North Texas developments, beginning with Tara Farms Plaza. Find project details and model an investment across development phases.';
 export const projectsHeroCopy = 'Explore our North Texas developments and build an illustrative investment scenario, one phase at a time.';
@@ -90,11 +89,6 @@ export const taraMarkup = `
       <div class="tara-detail-actions"><a class="tara-detail-request" href="${taraInquire}">Submit a request ${arrow}</a><button type="button" class="tara-detail-share link">Share</button><span class="project-sr-only" role="status" data-share-status></span></div>
     </div>
   </div>`;
-
-export const footerMarkup = `
-  <a class="polani-signature-brand" href="/">Polani Group of Investments</a>
-  <span class="polani-signature-rule" aria-hidden="true"></span>
-  <small>© ${new Date().getFullYear()} Polani Group of Investments. All rights reserved.</small>`;
 
 export const heroPicture = (className = '') => `<picture class="${className}"><source media="(max-width: 48rem)" srcset="${projectsHeroMobileImage}"><img src="${projectsHeroImage}" alt="" width="1672" height="941" fetchpriority="high" decoding="async"></picture>`;
 

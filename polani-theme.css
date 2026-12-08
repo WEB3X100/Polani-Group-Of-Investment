@@ -13,28 +13,6 @@
 
 body { background-color: var(--polani-white); color: var(--polani-charcoal); }
 
-.polani-footer {
-  padding-bottom: clamp(2rem, 5vw, 4rem);
-  color: #f7f3ec;
-  background: linear-gradient(180deg, rgb(23 24 26 / 58%), rgb(23 24 26 / 24%) 52%, rgb(20 18 18 / 66%)),
-    linear-gradient(90deg, rgb(23 24 26 / 52%), rgb(23 24 26 / 25%)),
-    #28292d url("/__polani/footer-background.webp") 66% center / cover no-repeat;
-}
-
-.polani-footer-signoff { margin-top: clamp(4rem, 10vw, 9rem); }
-.polani-footer :is(a, button).link:hover,
-.polani-footer a:hover { color: #f0d29b; }
-.polani-footer input.text-pine-green { color: #f7f3ec !important; }
-.polani-footer input[type="text"],
-.polani-footer input[type="email"],
-.polani-footer button[role="checkbox"] { border-color: #c5bbac !important; }
-.polani-footer input:focus-visible,
-.polani-footer :is(a, button):focus-visible { outline: 2px solid #f0d29b; outline-offset: 3px; }
-
-@media (max-width: 48rem) {
-  .polani-footer { background-position: center, center, 76% center; }
-}
-
 #Around .polani-project-map {
   display: block;
   width: 100%;

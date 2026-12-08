@@ -1,7 +1,52 @@
-import { footerMarkup, pickerMarkup, projectEmail, projectsDescription, projectsHeroImage, projectsHeroMarkup, projectsPath, taraMarkup, taraPath, taraStudioImage } from './projects-page.mjs';
+import { pickerMarkup, projectEmail, projectsDescription, projectsHeroImage, projectsHeroMarkup, projectsPath, taraMarkup, taraPath, taraStudioImage } from './projects-page.mjs';
 
 export const publicOrigin = 'https://polani-group-of-investments.vercel.app';
-export const publicFooter = '<footer class="polani-signature">' + footerMarkup + '</footer>';
+export const footerIncludes = '<link rel="stylesheet" href="/__polani/site-footer.css"><script src="/__polani/footer-controls.js" defer></script>';
+export const publicFooter = `
+<footer class="polani-footer polani-footer-native">
+  <div class="polani-footer-content">
+    <section aria-labelledby="footer-heading">
+      <h2 id="footer-heading">Join the world of Polani Group of Investments</h2>
+      <p>Subscribe to join our community and stay up to date.</p>
+      <form class="polani-footer-form" action="mailto:${projectEmail}" method="post" enctype="text/plain" aria-describedby="footer-form-note">
+        <div class="polani-footer-names">
+          <label>First name<input name="First name" autocomplete="given-name" required></label>
+          <label>Last name<input name="Last name" autocomplete="family-name" required></label>
+        </div>
+        <label>Email<input name="Email" type="email" autocomplete="email" required></label>
+        <div class="polani-footer-consent">
+          <input id="footer-consent" type="checkbox" required>
+          <div><label for="footer-consent">I consent to my information being collected in accordance with the Polani Group of Investments</label> <a href="/en/privacy-policy">Privacy policy</a>.</div>
+        </div>
+        <button type="submit">Let’s begin</button>
+        <small id="footer-form-note">Opens an email draft for you to send.</small>
+      </form>
+    </section>
+    <nav aria-label="Footer navigation">
+      <ul>
+        <li><a href="/">Home</a></li>
+        <li><a href="/en/3d">3D Experience</a></li>
+        <li><a href="${projectsPath}">Projects</a></li>
+        <li><a href="/en/3d#page-content">Location</a></li>
+        <li><a href="/en/contact">Contact</a></li>
+        <li><a href="/#about">About Us</a></li>
+      </ul>
+      <ul class="polani-footer-resources">
+        <li><a href="/#faq">FAQ</a></li>
+        <li><a href="/en/privacy-policy">Privacy policy</a></li>
+      </ul>
+    </nav>
+    <ul class="polani-footer-social" aria-label="Social media"><li>Instagram</li><li>Linkedin</li><li>Facebook</li></ul>
+    <div class="polani-footer-contact">
+      <p>Project renderings are illustrative. For details about a property, contact our team.</p>
+      <p>For direct inquiries, our team is available at <a href="tel:+12144058566">+1 (214) 405-8566</a></p>
+    </div>
+  </div>
+  <div class="polani-footer-signoff">
+    <small>©${new Date().getFullYear()}. All Rights Reserved.</small>
+    <p>Polani Group of Investments</p>
+  </div>
+</footer>`;
 
 const header = `
 <a class="public-skip" href="#page-content">Skip to content</a>
@@ -31,6 +76,7 @@ function page({ path, title, description, main, socialImage = projectsHeroImage 
   <link rel="stylesheet" href="/__polani/theme.css">
   <link rel="stylesheet" href="/__polani/public-site.css">
   <link rel="stylesheet" href="/__polani/projects.css">
+  ${footerIncludes}
   <script type="module" src="/__polani/project-investment.mjs"></script>
   </head><body class="public-site">${header}${main}${publicFooter}</body></html>\n`;
 }

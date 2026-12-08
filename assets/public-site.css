@@ -18,8 +18,6 @@
 .public-site .tara-detail-back:hover { text-decoration: underline; text-underline-offset: .2em; }
 .public-site .phase-panel select, .public-site .phase-panel input { font: inherit; }
 .public-site .phase-panel .phase-inquiry { color: #fff6e5; }
-.public-site .polani-signature a { color: inherit; }
-.public-site .polani-signature a:hover { color: #f0d29b; }
 
 .public-skip { position: fixed; inset: .5rem auto auto .5rem; z-index: 20; translate: 0 -160%; background: #fff9ed; padding: .65rem; }
 .public-skip:focus { translate: 0; }

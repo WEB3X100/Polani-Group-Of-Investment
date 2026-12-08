@@ -1,7 +1,7 @@
 import { copyFile, cp, mkdir, readFile, writeFile } from 'node:fs/promises';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { pages, publicFooter, publicOrigin } from '../assets/public-pages.mjs';
+import { footerIncludes, pages, publicFooter, publicOrigin } from '../assets/public-pages.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const output = resolve(root, 'dist');
@@ -25,7 +25,9 @@ const siteAssets = {
   'tara-farms-site-plan.webp': 'assets/polani-tara-farms-site-plan.webp',
   'tara-farms-cutout.webp': 'assets/tara-farms-cutout.webp',
   'tara-farms-cutout-mobile.webp': 'assets/tara-farms-cutout-mobile.webp',
-  'footer-landscape.webp': 'assets/footer-landscape.webp',
+  'footer-background.webp': 'assets/polani-footer-background.webp',
+  'site-footer.css': 'assets/site-footer.css',
+  'footer-controls.js': 'assets/footer-controls.js',
 };
 
 await Promise.all(['__polani', 'assets'].map((path) => mkdir(join(output, path), { recursive: true })));
@@ -38,7 +40,7 @@ await Promise.all([
 ]);
 
 const homepage = home
-  .replace('</head>', '<link rel="stylesheet" href="/__polani/projects.css"></head>')
+  .replace('</head>', footerIncludes + '</head>')
   .replaceAll(/(src|href|srcset)="(assets\/|portfolio-returns)/g, '$1="/$2')
   .replaceAll(/(,\s+)assets\//g, '$1/assets/')
   .replace('<a href="#portfolio">Portfolio</a>', '<a href="/en/residences">Projects</a>')
