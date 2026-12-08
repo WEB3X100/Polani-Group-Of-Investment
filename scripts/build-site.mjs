@@ -3,6 +3,7 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { footerIncludes, pages, publicFooter, publicOrigin, renderContactPage } from '../assets/public-pages.mjs';
 import { contactPath, projectEmail } from '../assets/projects-page.mjs';
+import { aboutIntro, aboutPortfolio } from '../assets/about-content.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const output = resolve(root, 'dist');
@@ -57,6 +58,8 @@ const homepage = home
   .replace('<a href="#portfolio">Portfolio</a>', '<a href="/en/residences">Projects</a>')
   .replace('<a href="#contact" class="nav-cta">', '<a href="/en/contact" class="nav-cta">')
   .replace('<a class="button" href="#portfolio">Explore the portfolio</a>', '<a class="button" href="/en/residences">Explore projects</a>')
+  .replace(/(<section class="section light intro" id="about">[\s\S]*?<div><p>)[^<]+<\/p><small class="vision-status">[^<]+<\/small>/,
+    (_, opening) => opening + aboutIntro + '</p><p>' + aboutPortfolio + '</p>')
   .replace(/<footer>[\s\S]*?<\/footer>/, publicFooter);
 
 await writeFile(join(output, 'index.html'), homepage);
