@@ -1,15 +1,10 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": null,
-  "buildCommand": "node scripts/build-site.mjs",
+  "buildCommand": "node scripts/build-preview.mjs",
   "outputDirectory": "dist",
-  "cleanUrls": true,
-  "redirects": [
-    { "source": "/sr", "destination": "/", "permanent": true },
-    { "source": "/sr/:path*", "destination": "/en/:path*", "permanent": true },
-    { "source": "/en", "destination": "/", "permanent": false },
-    { "source": "/en/projects", "destination": "/en/residences", "permanent": true },
-    { "source": "/en/about-the-investor", "destination": "/#about", "permanent": false },
-    { "source": "/en/faq", "destination": "/#faq", "permanent": false }
+  "routes": [
+    { "handle": "filesystem" },
+    { "src": "/(.*)", "dest": "/api/site?__polani_path=/$1" }
   ]
 }

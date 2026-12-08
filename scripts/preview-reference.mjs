@@ -1,0 +1,646 @@
+import { createServer } from 'node:http';
+import { pathToFileURL } from 'node:url';
+import { createReadStream } from 'node:fs';
+import { stat } from 'node:fs/promises';
+import { Readable } from 'node:stream';
+import { pipeline } from 'node:stream/promises';
+import { renderDevelopmentCards } from '../assets/development-cards.mjs';
+import { pickerMarkup as projectPickerMarkup, taraMarkup as taraDetailMarkup, projectsHeroImage, projectsHeroMobileImage, projectsHeroCopy, taraStudioImage, taraStudioMobileImage } from '../assets/projects-page.mjs';
+import { aboutPath } from '../assets/about-content.mjs';
+import { aboutHtmlRewriter, replaceAboutFlightCopy } from '../assets/about-preview.mjs';
+
+import { replaceReleaseMarkup, replaceReleasePayload, updateReleaseCopy } from '../assets/release-copy.mjs';
+
+const publicOrigin = 'https://polani-group-of-investments.vercel.app';
+const publicPages = new Set(['/en','/en/3d','/en/residences','/en/residences/a-1-01','/en/contact','/en/about-the-investor','/en/faq','/en/privacy-policy']);
+const runtimeAsset = /^\/(?:_next\/static\/|_next\/image$|__preview-environment\/|(?:home|faq|about-the-investor|residences|single-appartment|contact|glb|fonts|icons|images|models|3d)\/)[^?]*$/;
+const rootAsset = /^\/[a-z0-9_-]+\.(?:webp|png|jpg|jpeg|svg|woff2|mp4|glb|hdr)$/i;
+
+const reference = new URL('https://belgradearbor.rs');
+const port = Number(process.env.POLANI_PREVIEW_PORT || 4173);
+const environmentPrefix = '/__preview-environment/';
+const environmentPath = '/pmndrs/drei-assets/456060a26bbeb8fdf79326f224b6d99b8bcce736/hdri/';
+const heroHeading = 'Polani G Investments';
+const faviconPath = '/__polani/favicon.png';
+const locationArt = '/__polani/location-vision.webp';
+const projectMapUrl = '/__polani/map/';
+const projectMapTitle = 'Polani projects across Dallas–Fort Worth';
+const installmentAerial = '/__polani/installment-aerial-4k.webp';
+const installmentAerialAlt = 'Aerial view of a waterfront residential neighborhood';
+const trackRecordMetrics = [
+  ['XX+', 'Years of real estate experience'],
+  ['$XXM', 'Total property portfolio value'],
+  ['XX+', 'Real estate projects'],
+  ['XXK', 'Square feet of real estate'],
+  ['XX%', 'Historical annualized returns'],
+];
+const trackRecordMarkup = '<div class="installment-trigger trigger">'
+  + '<div class="installment-reveal-image"><div class="reveal-image-zoom">'
+  + '<img class="installment-parallax" src="' + installmentAerial + '" alt="' + installmentAerialAlt + '" loading="lazy" decoding="async">'
+  + '</div></div><div class="installment-reveal-content"><div class="track-record">'
+  + '<h2 class="heading-2 text-cream-dark">Our Track Record</h2><dl class="track-record-metrics">'
+  + trackRecordMetrics.map(([value, label]) => '<div><dt>' + label + '</dt><dd class="heading-2 text-accent italic">' + value + '</dd></div>').join('')
+  + '</dl><a class="investment-explore" href="/en/residences#Picker">Explore your investment scenario '
+  + '<svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M4 12 12 4M5 4h7v7"/></svg>'
+  + '</a></div></div></div>';
+const retiredCommercialRoute = /^\/(?:(en|sr)\/)?(?:business|retail-spaces)(?:\/|$)/;
+const serbianPrefix = /^\/sr(?=\/|$)/i;
+const legacyUnprefixedPage = /^\/(?:3d|about-the-investor|contact|faq|privacy-policy|residences)(?:\/[a-z0-9-]+)*\/?$/i;
+const privacyPolicyRoute = /^\/(?:(?:en|sr)\/)?privacy-policy\/?$/;
+const privacyContactEmail = 'Info@polaniginvestments.com';
+const taraDetailRoute = /^\/(?:(?:en|sr)\/)?residences\/a-1-01\/?$/;
+const taraProjectMetaDescription = 'Explore Tara Farms Plaza, a neighborhood retail center in Anna, Texas, with an illustrative aerial view and project details.';
+const locationQuoteStart = 'Great investments begin with the right location. Across Dallas–Fort Worth, we bring together commercial opportunity, community needs and a long-term ';
+const locationQuoteEnd = ' to create spaces with enduring purpose';
+const developmentsHeading = 'DEVELOPMENTS';
+const developmentsCopy = 'From land acquisition to completed developments, we transform opportunities into purposeful residential and commercial spaces. Our approach combines strategic planning, thoughtful execution and a commitment to creating lasting value.';
+const developmentsBackground = '/home/residences/residences-hero.webp';
+const developmentsBackgroundClass = 'background absolute top-1/3 h-[calc(100%+20rem)] w-full -translate-y-1/2 object-cover object-top max-2xl:object-[50%_70%] max-lg:object-[70%_80%]';
+const developmentsHeadingClass = 'hero text-golden uppercase';
+const developmentsCopyClass = 'paragraph text-golden';
+const developmentsCardsClass = 'polani-development-cards';
+const developmentsCardsLabel = 'Polani properties';
+const developmentsCardsMarkup = renderDevelopmentCards('/en/residences');
+const originalHeroClass = 'heading huge text-sand text-center text-[10.5vw] font-normal uppercase max-md:text-[17vw]';
+const polaniName = 'Polani Group Of Investments';
+const rootsCopy = {
+  tag: 'Built on trust. Built for generations.',
+  heading: 'OUR LEGACY',
+  description: 'Our legacy is measured not only by the properties we build, but by the relationships we nurture and the value we create for generations to come.',
+  cta: 'ABOUT US',
+};
+const originalRootsCopy = {
+  tag: 'The way of living',
+  heading: 'Your roots',
+  description: 'In Belgrade Arbor, each residence is crafted not merely for living, but as a space that evolves alongside you',
+  cta: 'Explore residences',
+};
+const scrollCopy = [
+  ['BELGRADE ARBOR DESIGN', 'THE POLANI PHILOSOPHY'],
+  ['The visual identity of Belgrade Arbor is defined by an elegant facade inspired by the form of a tree canopy, a symbol of growth, balance, and longevity.', 'We see potential where others see property. Through thoughtful investment and a long-term perspective, we build value that endures.'],
+  [/Belgrade Arbor isn(?:'|&#x27;|&#39;|&apos;)t just another addition to the skyline; it(?:'|&#x27;|&#39;|&apos;)s a curated urban ecosystem that evolves with the rhythm of the city\./g, 'More than real estate. A legacy built on relationships, shared vision and the trust that spans generations.'],
+  ['A New Chapter in Prestigious Living', 'Building Value. Shaping Communities.'],
+  ['A clear architectural vision, a carefully selected location, and thoughtfully curated amenities make Belgrade Arbor a residential destination where quality, comfort, and long-term value naturally converge.', 'From neighbourhood shopping centres to ground-up commercial developments, our portfolio reflects a considered approach to location, opportunity and long-term value.'],
+];
+export const localFiles = new Map([
+  ['/__polani/preview-inquiry.js', ['../assets/preview-inquiry.js', 'text/javascript; charset=utf-8']],
+  ['/__polani/theme.css', ['../polani-theme.css', 'text/css; charset=utf-8']],
+  ['/__polani/footer-background.webp', ['../assets/polani-footer-background.webp', 'image/webp']],
+  ['/__polani/tara-farms-site-plan.webp', ['../assets/polani-tara-farms-site-plan.webp', 'image/webp']],
+  [taraStudioImage, ['../assets/tara-farms-cutout.webp', 'image/webp']],
+  [taraStudioMobileImage, ['../assets/tara-farms-cutout-mobile.webp', 'image/webp']],
+  [projectsHeroImage, ['../assets/projects-hero.webp', 'image/webp']],
+  [projectsHeroMobileImage, ['../assets/projects-hero-mobile.webp', 'image/webp']],
+  ['/__polani/site-footer.css', ['../assets/site-footer.css', 'text/css; charset=utf-8']],
+  ['/__polani/site-typography.css', ['../assets/site-typography.css', 'text/css; charset=utf-8']],
+  ['/__polani/footer-controls.js', ['../assets/footer-controls.js', 'text/javascript; charset=utf-8']],
+  ['/__polani/projects.css', ['../assets/projects.css', 'text/css; charset=utf-8']],
+  ['/__polani/public-site.css', ['../assets/public-site.css', 'text/css; charset=utf-8']],
+  ['/__polani/project-display.woff2', ['../assets/project-display.woff2', 'font/woff2']],
+  ['/__polani/project-investment.mjs', ['../assets/project-investment.mjs', 'text/javascript; charset=utf-8']],
+  ['/__polani/development-cards.css', ['../assets/development-cards.css', 'text/css; charset=utf-8']],
+  ['/__polani/development-card-controls.js', ['../assets/development-card-controls.js', 'text/javascript; charset=utf-8']],
+  ['/__polani/lake-june-storefront.webp', ['../assets/imagery-v3/lake-june-storefront-800.webp', 'image/webp']],
+  ['/__polani/plaza.png', ['../assets/polani-plaza.png', 'image/png']],
+  ['/__polani/wordmark.png', ['../assets/polani-wordmark.png', 'image/png']],
+  [faviconPath, ['../assets/polani-favicon.png', 'image/png']],
+  [locationArt, ['../assets/polani-location-vision.webp', 'image/webp']],
+  [installmentAerial, ['../assets/polani-installment-aerial-4k.webp', 'image/webp']],
+  [projectMapUrl, ['../assets/polani-map/index.html', 'text/html; charset=utf-8']],
+  [projectMapUrl + 'map.css', ['../assets/polani-map/map.css', 'text/css; charset=utf-8']],
+  [projectMapUrl + 'map.mjs', ['../assets/polani-map/map.mjs', 'text/javascript; charset=utf-8']],
+  [projectMapUrl + 'projects.mjs', ['../assets/polani-map/projects.mjs', 'text/javascript; charset=utf-8']],
+  [projectMapUrl + 'grand-prairie-street-view.webp', ['../assets/polani-map/grand-prairie-street-view.webp', 'image/webp']],
+  ...['tara-farms', 'mclain', 'mesquite', 'jefferson', 'sheilah', 'leonard'].map((id) => [
+    projectMapUrl + id + '-frontage.webp', ['../assets/polani-map/' + id + '-frontage.webp', 'image/webp'],
+  ]),
+  [projectMapUrl + 'maplibre-gl.js', ['../assets/polani-map/vendor/maplibre-gl.js', 'text/javascript; charset=utf-8']],
+  [projectMapUrl + 'maplibre-gl.css', ['../assets/polani-map/vendor/maplibre-gl.css', 'text/css; charset=utf-8']],
+  ['/home/introduction/image1.webp', ['../assets/polani-scroll/tara-farms-aerial.webp', 'image/webp']],
+  ['/home/introduction/image2.webp', ['../assets/polani-scroll/mclain-house.webp', 'image/webp']],
+  ['/home/introduction/image3.webp', ['../assets/polani-scroll/jefferson-duplex.webp', 'image/webp']],
+  ['/home/introduction/image4.webp', ['../assets/polani-scroll/tara-farms-blueprint.webp', 'image/webp']],
+  ['/home/hero.mp4', ['../assets/farhad-plaza-hero-1080p.mp4', 'video/mp4']],
+  ['/review-links', ['../review-links.html', 'text/html; charset=utf-8']],
+  ['/farhad-plaza-hero-4k.png', ['../assets/farhad-plaza-hero-cinematic-v2-4k.png', 'image/png']],
+  ['/scroll-world', ['../scroll-world.html', 'text/html; charset=utf-8']],
+  ['/scroll-world-engine.js', ['../assets/scroll-world-engine.js', 'text/javascript; charset=utf-8']],
+  ['/scroll-world-aerial.webp', ['../assets/imagery-v3/hero-aerial-1920.webp', 'image/webp']],
+  ['/scroll-world-aerial.mp4', ['../assets/scroll-world-aerial.mp4', 'video/mp4']],
+]);
+const browserHeaders = [
+  'accept', 'accept-language', 'range', 'if-range', 'user-agent', 'rsc',
+  'next-router-state-tree', 'next-router-prefetch', 'next-router-segment-prefetch', 'next-url',
+];
+
+function polaniPageTitle(title) {
+  if (title.startsWith('Belgrade Arbor')) return heroHeading;
+  if (title === 'Residences | Belgrade Arbor') return 'Projects | ' + heroHeading;
+  return title.replace(/ \| Belgrade Arbor$/, ' | ' + heroHeading);
+}
+
+function rebrandRouteMetadata(markup) {
+  return markup
+    .replace(/<title>([^<]*)<\/title>/g, (_, title) => '<title>' + polaniPageTitle(title) + '</title>')
+    .replace(/<link rel="icon" href="\/favicon\.ico[^"]*"[^>]*>/g,
+      '<link rel="icon" href="' + faviconPath + '" sizes="64x64" type="image/png">')
+    // Next streams metadata as JSON, either directly or escaped inside the HTML.
+    .replace(/((\\?")\$\2,\2title\2,\2[^"]*?\2,\{\2children\2:\2)([^"\\]+)(\2\})/g,
+      (_, prefix, quote, title, suffix) => prefix + polaniPageTitle(title) + suffix)
+    .replace(/(\\?")rel\1:\1icon\1,\1href\1:\1\/favicon\.ico[^"\\]*\1,\1sizes\1:\1[^"\\]+\1,\1type\1:\1image\/x-icon\1/g,
+      (_, q) => [q + 'rel' + q + ':' + q + 'icon' + q, q + 'href' + q + ':' + q + faviconPath + q,
+        q + 'sizes' + q + ':' + q + '64x64' + q, q + 'type' + q + ':' + q + 'image/png' + q].join(','));
+}
+
+function replaceContactNumber(text) {
+  return text.replaceAll('tel:+38169684444', 'tel:+12144058566')
+    .replaceAll('+381 69 68 44 44', '+1 (214) 405-8566');
+}
+
+function pairMobileScrollImages(html) {
+  // Mobile uses different companion slots. Keep the same subject pairs as desktop.
+  return html
+    .replace(/(<image href="\/home\/introduction\/)image3(\.webp"[^>]*clip-path="url\(#introMobileClip2\)")/, '$1image4$2')
+    .replace(/(<image href="\/home\/introduction\/)image4(\.webp"[^>]*clip-path="url\(#introMobileClip4\)")/, '$1image3$2');
+}
+
+function pairMobileScrollImagesInScript(script) {
+  return script
+    .replace(/(clipId:"introMobileClip2",clipPath:"[^"]+",href:"\/home\/introduction\/)image3(\.webp")/, '$1image4$2')
+    .replace(/(clipId:"introMobileClip4",clipPath:"[^"]+",href:"\/home\/introduction\/)image4(\.webp")/, '$1image3$2');
+}
+
+function removeResidenceOptions(html) {
+  return html
+    .replace(/<section id="ResidenceOptions"[^>]*><\/section>/, '')
+    .replace(/<div class="button2Wrap[^"]*"><a href="\/(?:en|sr)?\/3d"><button\b[\s\S]*?<\/button><\/a><\/div>/, '')
+    .replace(/<a class="(?:mobile-link )?link text-accent mt-10 inline-block(?: uppercase)?" href="\/(?:en|sr)?\/residences">[^<]*<\/a>/g, '');
+}
+
+function removeResidenceOptionsInScript(script) {
+  if (!script.includes('id:"ResidenceOptions"')) return script;
+  return script
+    .replace(',(0,r.jsx)(eI,{})', '')
+    .replace(/,\(0,r\.jsx\)\("div",\{className:"button2Wrap[^"]*",children:\(0,r\.jsx\)\(H\.f,\{href:"\/3d",children:\(0,r\.jsxs\)\(S\.f,\{variant:"darkOutline",children:\[e\("cta"\)," ",\(0,r\.jsx\)\(A\.f,\{name:"cube",className:"h-8 w-8"\}\)\]\}\)\}\)\}\)/, '')
+    .replace(/,\(0,r\.jsx\)\(H\.f,\{href:"\/residences",className:"(?:mobile-link )?link text-accent mt-10 inline-block(?: uppercase)?",children:e\("(?:Screen3\.)?cta"\)\}\)/g, '')
+    .replace(',".button2Wrap",".link"', '')
+    .replace('.to(".button2Wrap",{...j,duration:.7},0)', '')
+    .replace('.to(".link",{...j,duration:.9},0)', '')
+    .replace('q(p.f.create({trigger:U,start:Y(.8,n),end:"bottom bottom"',
+      'p.f.create({trigger:U,start:Y(.4,n),end:Y(.8,n),toggleClass:{targets:F,className:"polani-second-panel"}}),q(p.f.create({trigger:U,start:Y(.8,n),end:"bottom bottom"');
+}
+
+function removeRetiredHomeSections(html) {
+  return html
+    .replace(/<section id="(?:BusinessSpaces|Amenities)(?:Options)?"[^>]*>[\s\S]*?<\/section>/g, '')
+    .replace(/<li\b[^>]*>(?=<a\b[^>]*\bhref="(?:\/(?:(?:en|sr)\/)?(?:business|retail-spaces)|(?:\/(?:en|sr)?)?#Amenities)"[^>]*>)[\s\S]*?<\/li>/g, '')
+    .replace(/<a\b[^>]*\bhref="(?:\/(?:(?:en|sr)\/)?(?:business|retail-spaces)|(?:\/(?:en|sr)?)?#Amenities)"[^>]*>[\s\S]*?<\/a>/g, '');
+}
+
+function removeRetiredHomeSectionsInScript(script) {
+  const navigation = script
+    .replace(/,\{href:\x60\$\{s\}\/(?:business|retail-spaces)\x60,label:i\.(?:business|retailSpaces)\}/g, '')
+    .replace(',{key:"amenities",sectionId:g.n.amenities}', '');
+  if (!navigation.includes('id:"AmenitiesOptions"')) return navigation;
+  return navigation
+    .replace(',(0,r.jsx)(d,{}),(0,r.jsx)(eD,{})', '')
+    .replace(',(0,r.jsx)(e1,{}),(0,r.jsx)(e4,{})', '');
+}
+
+function orderClosingHomeSections(html) {
+  return html.replace(
+    /(<section id="Roots"[^>]*>[\s\S]*?<\/section>\s*<section id="RootsMobile"[^>]*>[\s\S]*?<\/section>)\s*<section id="Horizontal"[^>]*>[\s\S]*?<\/section>\s*(<section id="Installment"[^>]*>[\s\S]*?<\/section>)/,
+    '$2$1');
+}
+
+function orderClosingHomeSectionsInScript(script) {
+  if (!script.includes('id:"RootsMobile"') || !script.includes('id:"Installment"')) return script;
+  return script.replace(
+    '(0,r.jsx)(e0,{}),(0,r.jsx)(w,{}),(0,r.jsx)(tt,{})',
+    '(0,r.jsx)(tt,{}),(0,r.jsx)(e0,{})');
+}
+
+function updateInstallmentSection(html) {
+  return html.replace(/<section id="Installment"[^>]*>[\s\S]*?<\/section>/,
+    () => '<section id="Installment">' + trackRecordMarkup + '</section>');
+}
+
+function updateInstallmentSectionInScript(script) {
+  return script.replace(/(function tt\(\)\{let e=\(0,o\.f\)[\s\S]*?;)return\(0,r\.jsx\)\("section",\{ref:e,id:"Installment"[\s\S]*?(?=v\.U\.registerPlugin\(e6\.f\))/,
+    (_, animation) => animation + 'return(0,r.jsx)("section",{ref:e,id:"Installment",dangerouslySetInnerHTML:{__html:'
+      + JSON.stringify(trackRecordMarkup) + '}})}');
+}
+
+function replaceProjectPicker(html) {
+  return html.replace(/<section id="Picker" class="relative z-1 max-lg:pb-18 max-md:pb-26">[\s\S]*?<\/section>(?=<\/main>)/,
+    () => '<section id="Picker" class="polani-project-picker">' + projectPickerMarkup + '</section>');
+}
+
+function replaceTaraDetail(html) {
+  return html.replace(/<main><section id="Hero"[^>]*>[\s\S]*?(?=<\/main>)/,
+    () => '<main><section id="Hero" class="tara-detail">' + taraDetailMarkup + '</section>');
+}
+
+function updateTaraDetailInScript(script) {
+  if (!script.includes('"SingleResidence.Hero"')) return script;
+  const original = 'function({residence:e,slug:h}){let v=';
+  const detail = [
+    'function({residence:e,slug:h}){if(h==="a-1-01")return(0,a.jsx)("section",{id:"Hero",className:"tara-detail",',
+    'dangerouslySetInnerHTML:{__html:' + JSON.stringify(taraDetailMarkup) + '}});let v=',
+  ].join('');
+  return script.replace(original, () => detail);
+}
+
+function updateProjectPickerInScript(script) {
+  if (!script.includes('id:"Picker"') || !script.includes('"FiltersResidence"')) return script;
+  const scrollToBlueprints = [
+    '(0,l.useEffect)(()=>{if(window.location.hash!=="#Picker")return;',
+    'let e=setTimeout(()=>{let e=document.querySelector("main#Residences > section#Picker");if(!e)return;',
+    'p?.current?p.current.scrollTo(e,{immediate:!0,force:!0}):e.scrollIntoView({behavior:"instant"})},250);',
+    'return()=>clearTimeout(e)},[p]);',
+  ].join('');
+  return script.replace(/function\(\)\{let e,p=\(0,i\.x\)\(\),g=\(0,i\.j\)\(\),f=\(0,x\.f\)\("FiltersResidence"\)[\s\S]*?(?=\}\]\)\},37410,e=>)/,
+    () => 'function(){let p=(0,i.x)();' + scrollToBlueprints
+      + 'return(0,s.jsx)("section",{id:"Picker",className:"polani-project-picker",dangerouslySetInnerHTML:{__html:'
+      + JSON.stringify(projectPickerMarkup) + '}})');
+}
+
+function updateRootsSection(html) {
+  return html.replace(/<section id="Roots(?:Mobile)?"[^>]*>[\s\S]*?<\/section>/g, (section) => {
+    for (const [key, original] of Object.entries(originalRootsCopy)) {
+      section = section.replaceAll('>' + original, '>' + rootsCopy[key]);
+    }
+    return section.replace(/(\bhref="\/(?:(?:en|sr)\/)?)residences"/g, '$1about-the-investor"');
+  });
+}
+
+function updateRootsSectionInScript(script) {
+  return script.replace(/function eJ\(\)\{let e=\(0,c\.f\)\("Home\.Roots"\)[\s\S]*?(?=function e1\()/,
+    (roots) => roots.replaceAll('href:"/residences"', 'href:"/about-the-investor"'));
+}
+
+function rebrandAboutUs(text) {
+  return text.replace(/About the investor/gi, (label) => label === label.toUpperCase() ? 'ABOUT US' : 'About Us');
+}
+
+function renameProjectsMarkup(html) {
+  return html
+    .replace(/<a\b(?=[^>]*\bhrefLang="sr")[^>]*>SRB<\/a>/gi, '')
+    .replace('src="/residences/hero-bg.webp" alt="Business Spaces"', 'src="' + projectsHeroImage + '" srcSet="' + projectsHeroMobileImage + ' 850w, ' + projectsHeroImage + ' 1672w" sizes="100vw" alt=""')
+    .replace(/(<h1 class="text-cream-dark hero uppercase">)Residences(<\/h1>)/, '$1Projects$2')
+    .replace(/<a\b[^>]*href="\/(?:(?:en|sr)\/)?residences"[^>]*>[\s\S]*?<\/a>/g,
+      (link) => link.replaceAll('>Residences<', '>Projects<'))
+    .replaceAll('content="Residences"', 'content="Projects"');
+}
+
+function removeSerbianMetadata(markup) {
+  return markup
+    .replace(/<link\b(?=[^>]*\bhrefLang="(?:sr|x-default)")[^>]*>/gi, '')
+    .replace(/<meta\b(?=[^>]*\bproperty="og:locale:alternate")[^>]*>/gi, '')
+    .replace(/,\["\$","link","[^"]+",\{"rel":"alternate","hrefLang":"(?:sr|x-default)","href":"[^"]*"\}\]/g, '')
+    .replace(/,\["\$","meta","[^"]+",\{"property":"og:locale:alternate","content":"[^"]*"\}\]/g, '');
+}
+
+function renameProjectsMessages(text) {
+  return text
+    .replace('Look farther with a fuller palette of possibilities. A bold architectural expression, with a facade inspired by tree canopies.', projectsHeroCopy)
+    .replace(/(\\?")Residences\1:\{\1Hero\1:\{\1heading\1:\1Residences\1/g,
+      (_, q) => q + 'Residences' + q + ':{' + q + 'Hero' + q + ':{' + q + 'heading' + q + ':' + q + 'Projects' + q)
+    .replace(/((\\?")residences\2:\2)Residences(\2,\2business\2:)/g, '$1Projects$3')
+    .replaceAll('"content":"Residences"', '"content":"Projects"');
+}
+
+function updateSharedFooter(html) {
+  return html
+    .replace(/<link\b(?=[^>]*%2Fhome%2Ffooter%2Ffront\.webp)[^>]*>/gi, '')
+    .replace(/<footer class="to-vanilla relative bg-linear-to-t from-\[#8AB6D2\]">[\s\S]*?<\/footer>/g,
+      (footer) => footer
+        .replace('class="to-vanilla relative bg-linear-to-t from-[#8AB6D2]"', 'class="polani-footer relative"')
+        .replace('<div class="scroller pointer-events-none absolute h-full w-full"></div>', '')
+        .replace(/<div class="pointer-events-none -mt-200[^"]*">[\s\S]*?(?=<div class="absolute bottom-15 left-0 z-10 w-full max-md:bottom-10">)/, '')
+        .replace('class="absolute bottom-15 left-0 z-10 w-full max-md:bottom-10"', 'class="polani-footer-signoff"')
+        .replace(/<a\b[^>]*href="https:\/\/www\.(?:instagram\.com|linkedin\.com|facebook\.com)\/[^"]+"[^>]*>(Instagram|Linkedin|Facebook)<\/a>/g,
+          '<span class="text-golden paragraph font-normal">$1</span>'));
+}
+
+function updateSharedFooterInScript(script) {
+  if (!script.includes('/home/footer/front.webp')) return script;
+  return script
+    .replace('className:"to-vanilla relative bg-linear-to-t from-[#8AB6D2]"', 'className:"polani-footer relative"')
+    .replace(',e.to(".front",{y:"10rem",scrollTrigger:{trigger:".scroller",start:"top bottom",end:"bottom bottom",scrub:!0}})', '')
+    .replace('(0,t.jsx)("div",{className:"scroller pointer-events-none absolute h-full w-full"}),', '')
+    .replace(/,\(0,t\.jsxs\)\("div",\{className:"pointer-events-none -mt-200[^"]*"[\s\S]*?(?=,\(0,t\.jsx\)\("div",\{className:"absolute bottom-15 left-0 z-10 w-full max-md:bottom-10")/, '')
+    .replace('className:"absolute bottom-15 left-0 z-10 w-full max-md:bottom-10"', 'className:"polani-footer-signoff"')
+    .replace(/O=\[\{href:"https:\/\/www\.instagram\.com\/belgradearbor\/",label:"Instagram"\},\{href:"https:\/\/www\.linkedin\.com\/company\/belgrade-arbor",label:"Linkedin"\},\{href:"https:\/\/www\.facebook\.com\/belgradearbor\/",label:"Facebook"\}\]/,
+      'O=["Instagram","Linkedin","Facebook"]')
+    .replace('(0,t.jsx)("a",{target:"_blank",rel:"noopener noreferrer",className:"hover:text-green text-golden paragraph font-normal transition",href:e.href,children:e.label})',
+      '(0,t.jsx)("span",{className:"text-golden paragraph font-normal",children:e})');
+}
+
+function updateRootsMessages(text) {
+  // The homepage translations can appear either as JSON or as escaped JSON within Flight.
+  return text.replace(/(\\?")Roots\1:\{[^{}]*\}/g, (messages, quote) => {
+    return Object.entries(rootsCopy).reduce((updated, [key, value]) => {
+      const field = quote + key + quote + ':' + quote;
+      const start = updated.indexOf(field) + field.length;
+      if (start < field.length) return updated;
+      const end = updated.indexOf(quote, start);
+      if (end < 0) return updated;
+      return updated.slice(0, start) + value + updated.slice(end);
+    }, messages);
+  });
+}
+
+function updateDevelopmentsSection(html) {
+  return html.replace(/<section id="Residences"[^>]*>[\s\S]*?<\/section>/,
+    '<section id="Residences" class="relative z-1"><div class="trigger polani-developments-stage">'
+      + '<img src="' + developmentsBackground + '" alt="" class="' + developmentsBackgroundClass + '" loading="eager">'
+      + '<div class="polani-developments-copy"><h2 class="' + developmentsHeadingClass + '">' + developmentsHeading + '</h2>'
+      + '<ul class="' + developmentsCardsClass + '" aria-label="' + developmentsCardsLabel + '">' + developmentsCardsMarkup + '</ul>'
+      + '<p class="' + developmentsCopyClass + '">' + developmentsCopy + '</p></div></div></section>');
+}
+
+function updateDevelopmentsSectionInScript(script) {
+  const replacement = [
+    'function e_(){let t=(0,o.f)(e=>{',
+    'e.timeline({scrollTrigger:{trigger:".trigger",scrub:!0}}).to(".background",{top:"+=20rem",ease:"power1.inOut"}),',
+    'e.timeline({scrollTrigger:{trigger:".trigger",start:"top 70%"}}).fromTo(".trigger",{clipPath:"inset(0% 100% 0% 0%)"},{clipPath:"inset(0% 0% 0% 0%)",duration:1.7,ease:"power2.inOut"},0).fromTo(".background",{scale:1.1},{scale:1,duration:1.7,ease:"power2.inOut"},0)',
+    '});return(0,r.jsx)("section",{ref:t,id:"Residences",className:"relative z-1",children:(0,r.jsxs)("div",{className:"trigger polani-developments-stage",children:[',
+    '(0,r.jsx)("img",{src:' + JSON.stringify(developmentsBackground) + ',alt:"",className:' + JSON.stringify(developmentsBackgroundClass) + ',loading:"eager"}),',
+    '(0,r.jsxs)("div",{className:"polani-developments-copy",children:[',
+    '(0,r.jsx)(s.f,{as:"h2",className:' + JSON.stringify(developmentsHeadingClass) + ',children:' + JSON.stringify(developmentsHeading) + '}),',
+    '(0,r.jsx)("ul",{className:' + JSON.stringify(developmentsCardsClass) + ',"aria-label":' + JSON.stringify(developmentsCardsLabel)
+      + ',dangerouslySetInnerHTML:{__html:' + JSON.stringify(developmentsCardsMarkup) + '}}),',
+    '(0,r.jsx)(s.f,{as:"p",type:"paragraph",className:' + JSON.stringify(developmentsCopyClass) + ',children:' + JSON.stringify(developmentsCopy) + '})]})]})})}',
+  ].join('');
+  return script.replace(/function e_\(\)\{let e=\(0,c\.f\)\("Home\.Residence"\)[\s\S]*?(?=let eF=)/, () => replacement);
+}
+
+function updateLocationSection(html) {
+  return html.replace(/<section id="Location"[^>]*>[\s\S]*?<h2[^>]*>([^<]+)<\/h2>[\s\S]*?<\/section>/,
+    (_, title) => '<section id="Location" class="relative z-1"><div class="trigger polani-location-stage">'
+      + '<img class="background polani-location-art" src="' + locationArt + '" alt="" loading="lazy">'
+      + '<div class="polani-location-shade" aria-hidden="true"></div><div class="polani-location-content">'
+      + '<p class="paragraph polani-location-quote">' + locationQuoteStart
+      + '<strong>vision</strong>' + locationQuoteEnd + '</p>'
+      + '<h2 class="hero polani-location-title">' + title + '</h2></div></div></section>');
+}
+
+function updateLocationSectionInScript(script) {
+  const original = /function es\(\)\{let e=\(0,c\.f\)\("Home\.Location"\)[\s\S]*?(?=var el=e\.i\()/;
+  const replacement = [
+    'function es(){let e=(0,c.f)("Home.Location"),t=(0,o.f)(e=>{',
+    'e.timeline({scrollTrigger:{trigger:".trigger",scrub:!0}}).fromTo(".background",{yPercent:-3},{yPercent:3,ease:"none"}),',
+    'e.timeline({scrollTrigger:{trigger:".trigger",start:"top 70%"}}).fromTo(".trigger",{clipPath:"inset(0% 100% 0% 0%)"},{clipPath:"inset(0% 0% 0% 0%)",duration:1.7,ease:"power2.inOut"},0).fromTo(".background",{scale:1.1},{scale:1,duration:1.7,ease:"power2.inOut"},0)',
+    '});return(0,r.jsx)("section",{ref:t,id:"Location",className:"relative z-1",children:(0,r.jsxs)("div",{className:"trigger polani-location-stage",children:[',
+    '(0,r.jsx)("img",{className:"background polani-location-art",src:' + JSON.stringify(locationArt) + ',alt:"",loading:"lazy"}),',
+    '(0,r.jsx)("div",{className:"polani-location-shade","aria-hidden":"true"}),',
+    '(0,r.jsxs)("div",{className:"polani-location-content",children:[',
+    '(0,r.jsxs)("p",{className:"paragraph polani-location-quote",children:[' + JSON.stringify(locationQuoteStart) + ',(0,r.jsx)("strong",{children:"vision"}),' + JSON.stringify(locationQuoteEnd) + ']}),',
+    '(0,r.jsx)("h2",{className:"hero polani-location-title",children:e("heading")})]})]})})}'
+  ].join('');
+  return script.replace(original, () => replacement);
+}
+
+function updateProjectMap(html) {
+  return html.replace(/<section id="Around"[^>]*>[\s\S]*?<\/section>/,
+    '<section id="Around"><iframe class="polani-project-map" src="' + projectMapUrl
+    + '" title="' + projectMapTitle + '" loading="lazy"></iframe></section>');
+}
+
+function updateProjectMapInScript(script) {
+  return script.replace(/function eW\(\)\{let e=\(0,c\.f\)\("Home\.Around"\)[\s\S]*?(?=let eC=)/,
+    'function eW(){return(0,r.jsx)("section",{id:"Around",children:(0,r.jsx)("iframe",{className:"polani-project-map",src:'
+    + JSON.stringify(projectMapUrl) + ',title:' + JSON.stringify(projectMapTitle) + ',loading:"lazy"})})}');
+}
+
+function replaceSiteCopy(text) {
+  for (const [original, replacement] of scrollCopy) {
+    text = text.replaceAll(original, replacement);
+  }
+  return rebrandAboutUs(replaceContactNumber(updateReleaseCopy(text))).replace(/(\\n|(?<![\p{L}]))(Belgrade Arbor(?:a|u|om)?)\b/giu,
+    (_, prefix, name) => prefix + (name === name.toUpperCase() ? polaniName.toUpperCase() : polaniName));
+}
+
+function replacePrivacyPolicyCopy(text) {
+  return text
+    .replaceAll(reference.origin + '/', '/')
+    .replace(/\bHSK(?:\s|&nbsp;)+DEVELOPMENT(?:\s|&nbsp;)+D\.?O\.?O\b/gi, polaniName)
+    .replace(/[a-z0-9._%+-]+@(?:[a-z0-9-]+\.)+[a-z]{2,}/gi, privacyContactEmail)
+    .replace(/ href="https:\/\/www\.awwwards\.com\/sites\/belgrade-arbor\/?"/gi, '')
+    .replace(/"href":"https:\/\/www\.awwwards\.com\/sites\/belgrade-arbor\/?",/gi, '');
+}
+
+function replaceRouteCopy(text, pathname) {
+  if (privacyPolicyRoute.test(pathname)) return replacePrivacyPolicyCopy(text);
+  if (!taraDetailRoute.test(pathname)) return text;
+  return text
+    .replace(/"residence":\{[^\r\n]*?\},"slug":"a-1-01"\}\](?:,\["\$","\$L[0-9a-f]+",null,\{\}\]){3}/,
+      '"slug":"a-1-01"}]')
+    .replace(/(?:Apartment|Stan) A 1\.01 (?:at|u) [^"<]+/gi, taraProjectMetaDescription)
+    .replace(/(?:Apartment|Stan) A 1\.01/g, 'Tara Farms Plaza')
+    .replace(/Disclaimer: Upon completion of the project[^"<]*?Republic of Serbia\./g, 'The aerial rendering is illustrative. Project figures are pending confirmation.')
+    .replaceAll('/residences/[slug]', '/residences/a-1-01')
+    .replace(/(?:https:\/\/belgradearbor\.rs)?\/(?:opengraph|twitter)-image\.jpg/g, taraStudioImage);
+}
+
+function replaceFlightCopy(payload, pathname) {
+  // Flight text records use UTF-8 byte lengths, including when the next record
+  // starts immediately after the text. Recalculate lengths when copy changes.
+  const bytes = Buffer.from(payload);
+  const wire = bytes.toString('latin1');
+  const textRecord = /(^|\n)([0-9a-f]+):T([0-9a-f]+),/g;
+  const adjacentRecord = /()([0-9a-f]+):T([0-9a-f]+),/y;
+  const output = [];
+  const rewrite = (text) => {
+    if (pathname.replace(/\/$/, '') === aboutPath) text = replaceAboutFlightCopy(text);
+    const updated = renameProjectsMessages(updateRootsMessages(replaceSiteCopy(removeSerbianMetadata(rebrandRouteMetadata(text)))));
+    return replaceRouteCopy(replaceReleasePayload(updated), pathname);
+  };
+  let offset = 0;
+  while (offset < bytes.length) {
+    textRecord.lastIndex = offset;
+    adjacentRecord.lastIndex = offset;
+    const record = adjacentRecord.exec(wire) ?? textRecord.exec(wire);
+    if (!record) break;
+    const start = record.index + record[0].length;
+    const end = start + Number.parseInt(record[3], 16);
+    if (end > bytes.length) break;
+    output.push(rewrite(bytes.toString('utf8', offset, record.index)));
+    const rawValue = bytes.toString('utf8', start, end);
+    const value = /Official Gazette of the RS|Sl(?:užbeni|uzbeni) glasnik RS/i.test(rawValue) ? '' : rewrite(rawValue);
+    output.push(record[1] + record[2] + ':T' + Buffer.byteLength(value).toString(16) + ',' + value);
+    offset = end;
+  }
+  output.push(rewrite(bytes.toString('utf8', offset)));
+  return output.join('');
+}
+
+function replaceHtmlCopy(html, pathname) {
+  // Assemble inline Flight chunks before rewriting because a text record can
+  // span multiple script tags. The surrounding HTML and scripts stay in place.
+  const inlineFlight = /self\.__next_f\.push\(\[1,("(?:[^"\\]|\\.)*")\]\)/g;
+  const parts = [];
+  let offset = 0;
+  const chunks = [...html.matchAll(inlineFlight)];
+  const payload = chunks.map((chunk) => JSON.parse(chunk[1])).join('');
+  const flight = replaceFlightCopy(payload, pathname);
+  const aboutCopy = pathname.replace(/\/$/, '') === aboutPath ? aboutHtmlRewriter(payload) : (text) => text;
+  const rewrite = (text) => replaceRouteCopy(replaceSiteCopy(aboutCopy(replaceReleaseMarkup(text, payload, pathname))), pathname);
+  for (const [index, chunk] of chunks.entries()) {
+    parts.push(rewrite(html.slice(offset, chunk.index)));
+    const value = index === 0 ? flight : '';
+    parts.push('self.__next_f.push([1,' + JSON.stringify(value).replaceAll('<', '\\u003c') + '])');
+    offset = chunk.index + chunk[0].length;
+  }
+  parts.push(rewrite(html.slice(offset)));
+  return parts.join('');
+}
+
+export async function servePreview(req, res, { publicSite = false } = {}) {
+  if (!publicSite) res.setHeader('X-Robots-Tag', 'noindex, nofollow');
+  if (!['GET', 'HEAD'].includes(req.method)) {
+    return res.writeHead(405, { Allow: 'GET, HEAD' }).end();
+  }
+
+  const localURL = new URL(req.url, publicSite ? publicOrigin : 'http://127.0.0.1:' + port);
+  const rewrittenPath = publicSite && localURL.searchParams.get('__polani_path');
+  if (rewrittenPath && rewrittenPath.startsWith('/')) localURL.pathname = rewrittenPath;
+  if (rewrittenPath) localURL.searchParams.delete('__polani_path');
+  if (publicSite) localURL.searchParams.delete('dpl');
+  const redirect = (path, status = 308) => res.writeHead(status, { Location: path + localURL.search }).end();
+  const path = localURL.pathname;
+  if (path === '/') return redirect('/en', 302);
+  if (serbianPrefix.test(path) || legacyUnprefixedPage.test(path)) {
+    const englishPath = '/en' + path.replace(serbianPrefix, '').replace(/\/$/, '');
+    return redirect(englishPath);
+  }
+  if (path.length > 1 && path.endsWith('/') && publicPages.has(path.slice(0, -1))) return redirect(path.slice(0, -1));
+  if (retiredCommercialRoute.test(path)) return redirect('/en', 307);
+  if (/^\/en\/residences\/(?!a-1-01$)/.test(path)) return redirect('/en/residences', 307);
+  if (/^\/(?:en\/)?(?:enquiry|enquire|inquiry|submit-an-enquiry|submit-an-inquiry)\/?$/.test(path)) return redirect('/en/contact');
+  if (path === '/en/projects' || path === '/projects') return redirect('/en/residences');
+  if (path === '/about' || path === '/en/about' || path === '/en/about-us') return redirect('/en/about-the-investor');
+  if (path === '/sitemap.xml') {
+    const sitemap = '<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'
+      + [...publicPages].map((route) => '<url><loc>' + localURL.origin + route + '</loc></url>').join('') + '</urlset>';
+    return res.writeHead(200, { 'Content-Type': 'application/xml; charset=utf-8' }).end(req.method === 'HEAD' ? '' : sitemap);
+  }
+  if (publicSite && !publicPages.has(path) && !runtimeAsset.test(path) && !rootAsset.test(path)
+    && !localFiles.has(path)) return res.writeHead(404).end('Page not found.');
+  if (publicSite && path === '/_next/image') {
+    const image = localURL.searchParams.get('url');
+    if (!image || !/^\/(?!\/)/.test(image) || image.includes('\\') || !/\.(?:webp|png|jpe?g|svg|avif)$/i.test(image)) {
+      return res.writeHead(404).end();
+    }
+  }
+
+  const localFile = localFiles.get(localURL.pathname);
+  if (localFile) {
+    const [path, type] = localFile;
+    const file = new URL(path, import.meta.url);
+    const info = await stat(file).catch(() => null);
+    if (!info?.isFile()) return res.writeHead(404).end();
+
+    const size = info.size;
+    const headers = { 'Content-Type': type, 'Content-Length': size, 'Accept-Ranges': 'bytes' };
+    let range;
+    if (req.method === 'GET' && req.headers.range) {
+      const match = /^bytes=(\d*)-(\d*)$/.exec(req.headers.range);
+      if (!match || (!match[1] && !match[2])) {
+        return res.writeHead(416, { 'Content-Range': `bytes */${size}` }).end();
+      }
+      const [, first, last] = match;
+      const start = first ? Number(first) : Math.max(0, size - Number(last));
+      const end = first && last ? Math.min(size - 1, Number(last)) : size - 1;
+      if (start > end || start >= size) {
+        return res.writeHead(416, { 'Content-Range': `bytes */${size}` }).end();
+      }
+      range = { start, end };
+      headers['Content-Range'] = `bytes ${start}-${end}/${size}`;
+      headers['Content-Length'] = end - start + 1;
+    }
+    res.writeHead(range ? 206 : 200, headers);
+    if (req.method === 'HEAD') return res.end();
+    await pipeline(createReadStream(file, range), res).catch(() => res.destroy());
+    return;
+  }
+  const isEnvironment = localURL.pathname.startsWith(environmentPrefix);
+  const environmentAsset = localURL.pathname.slice(environmentPrefix.length);
+  if (isEnvironment && !/^[a-z0-9_]+\.hdr$/i.test(environmentAsset)) {
+    res.writeHead(404).end();
+    return;
+  }
+  const upstreamURL = new URL(isEnvironment ? 'https://raw.githubusercontent.com' : reference);
+  upstreamURL.pathname = isEnvironment ? environmentPath + environmentAsset : localURL.pathname;
+  upstreamURL.search = localURL.search;
+  const headers = new Headers();
+  for (const key of browserHeaders) {
+    if (req.headers[key]) headers.set(key, req.headers[key]);
+  }
+
+  try {
+    const response = await fetch(upstreamURL, {
+      headers,
+      method: req.method,
+      redirect: 'manual',
+      signal: AbortSignal.timeout(45000),
+    });
+    const location = response.headers.get('location');
+    if (publicSite && location && new URL(location, upstreamURL).origin !== reference.origin) {
+      return res.writeHead(404).end();
+    }
+    if (location) {
+      const target = new URL(location, upstreamURL);
+      res.setHeader('Location', target.origin === reference.origin
+        ? `${target.pathname}${target.search}${target.hash}` : target.href);
+    }
+    for (const key of ['content-type', 'content-range', 'accept-ranges', 'vary']) {
+      if (response.headers.has(key)) res.setHeader(key, response.headers.get(key));
+    }
+    res.statusCode = response.status;
+    if (!response.body) return res.end();
+
+    const type = response.headers.get('content-type') ?? '';
+    if (type.includes('text/html') && !publicPages.has(path) && publicSite) return res.writeHead(404).end();
+    if (type.includes('text/html')) {
+      res.setHeader('Content-Security-Policy', "form-action 'none'; connect-src 'self' blob: https://www.gstatic.com/draco/ https://raw.githack.com/pmndrs/drei-assets/; base-uri 'self'");
+      const html = await response.text();
+      const themedHtml = removeSerbianMetadata(rebrandRouteMetadata(html)).replaceAll(`${reference.origin}/`, '/')
+        .replace(`class="${originalHeroClass}">Belgrade Arbor</h1>`, `class="${originalHeroClass}">${heroHeading}</h1>`)
+        .replace('</head>', '<link rel="stylesheet" href="/__polani/theme.css">'
+          + '<link rel="stylesheet" href="/__polani/development-cards.css"><script src="/__polani/development-card-controls.js" defer></script>'
+          + '<link rel="stylesheet" href="/__polani/projects.css"><link rel="stylesheet" href="/__polani/site-typography.css"><link rel="stylesheet" href="/__polani/site-footer.css">'
+          + '<script src="/__polani/preview-inquiry.js" defer></script><script type="module" src="/__polani/project-investment.mjs"></script></head>');
+      const updated = updateLocationSection(removeResidenceOptions(pairMobileScrollImages(themedHtml)));
+      const sections = updateDevelopmentsSection(removeRetiredHomeSections(updateProjectMap(updated)));
+      const home = updateInstallmentSection(updateRootsSection(orderClosingHomeSections(sections)));
+      const page = taraDetailRoute.test(localURL.pathname) ? replaceTaraDetail(home) : home;
+      res.end(replaceHtmlCopy(renameProjectsMarkup(updateSharedFooter(replaceProjectPicker(page))), localURL.pathname));
+    } else if (type.includes('text/x-component')) {
+      res.end(replaceFlightCopy(await response.text(), localURL.pathname));
+    } else if (localURL.pathname.endsWith('.js') && type.includes('javascript') && !headers.has('range')) {
+      const updated = removeResidenceOptionsInScript(pairMobileScrollImagesInScript(await response.text()));
+      const script = updateDevelopmentsSectionInScript(removeRetiredHomeSectionsInScript(updateProjectMapInScript(updateLocationSectionInScript(updated))));
+      const ordered = updateInstallmentSectionInScript(updateRootsSectionInScript(orderClosingHomeSectionsInScript(script)));
+      const about = ordered.includes('"AboutInvestor.Projects"')
+        ? ordered.replaceAll('src:e.image,alt:e.name,fill:!0', 'src:e.image,alt:"",fill:!0')
+        : ordered;
+      res.end(updateReleaseCopy(replaceContactNumber(updateSharedFooterInScript(updateProjectPickerInScript(updateTaraDetailInScript(about)))).replaceAll(`https://raw.githack.com${environmentPath}`, environmentPrefix)
+        .replace('{label:"ENG",value:"en"},{label:"SRB",value:"sr"}', '{label:"ENG",value:"en"}')
+        .replace('src:"/residences/hero-bg.webp",alt:"Business Spaces"', 'src:' + JSON.stringify(projectsHeroImage) + ',srcSet:' + JSON.stringify(projectsHeroMobileImage + ' 850w, ' + projectsHeroImage + ' 1672w') + ',sizes:"100vw",alt:""')
+        .replace(`className:"${originalHeroClass}",children:"Belgrade Arbor"`, `className:"${originalHeroClass}",children:"${heroHeading}"`)));
+    } else {
+      await pipeline(Readable.fromWeb(response.body), res);
+    }
+  } catch (error) {
+    if (res.headersSent) return res.destroy();
+    res.writeHead(502, { 'Content-Type': 'text/plain; charset=utf-8' });
+    res.end(`The reference origin could not be reached. ${error.cause?.code ?? error.name}`);
+  }
+}
+
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  createServer((req, res) => servePreview(req, res, { publicSite: process.argv.includes('--production') }))
+    .listen(port, '127.0.0.1', () => console.log('Polani preview at http://127.0.0.1:' + port + '/en'));
+}
