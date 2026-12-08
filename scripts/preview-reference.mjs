@@ -21,6 +21,9 @@ const port = Number(process.env.POLANI_PREVIEW_PORT || 4173);
 const environmentPrefix = '/__preview-environment/';
 const environmentPath = '/pmndrs/drei-assets/456060a26bbeb8fdf79326f224b6d99b8bcce736/hdri/';
 const heroHeading = 'Polani G Investments';
+const heroDesktop = '/__polani/hero/tara-farms-desktop.mp4';
+const heroMobile = '/__polani/hero/tara-farms-mobile.mp4';
+const heroPoster = '/__polani/hero/tara-farms-first-frame.webp';
 const faviconPath = '/__polani/favicon.png';
 const locationArt = '/__polani/location-vision.webp';
 const projectMapUrl = '/__polani/map/';
@@ -120,7 +123,9 @@ export const localFiles = new Map([
   ['/home/introduction/image2.webp', ['../assets/polani-scroll/mclain-house.webp', 'image/webp']],
   ['/home/introduction/image3.webp', ['../assets/polani-scroll/jefferson-duplex.webp', 'image/webp']],
   ['/home/introduction/image4.webp', ['../assets/polani-scroll/tara-farms-blueprint.webp', 'image/webp']],
-  ['/home/hero.mp4', ['../assets/farhad-plaza-hero-1080p.mp4', 'video/mp4']],
+  [heroDesktop, ['../assets/farhad-plaza-hero-1080p.mp4', 'video/mp4']],
+  [heroMobile, ['../assets/farhad-plaza-hero-mobile.mp4', 'video/mp4']],
+  [heroPoster, ['../assets/farhad-plaza-hero-poster.webp', 'image/webp']],
   ['/review-links', ['../review-links.html', 'text/html; charset=utf-8']],
   ['/farhad-plaza-hero-4k.png', ['../assets/farhad-plaza-hero-cinematic-v2-4k.png', 'image/png']],
   ['/scroll-world', ['../scroll-world.html', 'text/html; charset=utf-8']],
@@ -511,6 +516,8 @@ export async function servePreview(req, res, { publicSite = false } = {}) {
   const redirect = (path, status = 308) => res.writeHead(status, { Location: path + localURL.search }).end();
   const path = localURL.pathname;
   if (path === '/') return redirect('/en', 302);
+  if (path === '/home/hero.mp4') return redirect(heroDesktop, 307);
+  if (path === '/home/hero-m.webm') return redirect(heroMobile, 307);
   if (serbianPrefix.test(path) || legacyUnprefixedPage.test(path)) {
     const englishPath = '/en' + path.replace(serbianPrefix, '').replace(/\/$/, '');
     return redirect(englishPath);
@@ -605,7 +612,9 @@ export async function servePreview(req, res, { publicSite = false } = {}) {
     if (type.includes('text/html') && !publicPages.has(path) && publicSite) return res.writeHead(404).end();
     if (type.includes('text/html')) {
       res.setHeader('Content-Security-Policy', "form-action 'none'; connect-src 'self' blob: https://www.gstatic.com/draco/ https://raw.githack.com/pmndrs/drei-assets/; base-uri 'self'");
-      const html = await response.text();
+      const html = (await response.text()).replace(
+        '<video muted="" playsInline="" preload="none" class="block h-full w-full object-cover">',
+        '<video muted="" playsInline="" preload="none" poster="' + heroPoster + '" class="block h-full w-full object-cover">');
       const themedHtml = removeSerbianMetadata(rebrandRouteMetadata(html)).replaceAll(`${reference.origin}/`, '/')
         .replace(`class="${originalHeroClass}">Belgrade Arbor</h1>`, `class="${originalHeroClass}">${heroHeading}</h1>`)
         .replace('</head>', '<link rel="stylesheet" href="/__polani/theme.css">'
@@ -623,9 +632,13 @@ export async function servePreview(req, res, { publicSite = false } = {}) {
       const updated = removeResidenceOptionsInScript(pairMobileScrollImagesInScript(await response.text()));
       const script = updateDevelopmentsSectionInScript(removeRetiredHomeSectionsInScript(updateProjectMapInScript(updateLocationSectionInScript(updated))));
       const ordered = updateInstallmentSectionInScript(updateRootsSectionInScript(orderClosingHomeSectionsInScript(script)));
-      const about = ordered.includes('"AboutInvestor.Projects"')
-        ? ordered.replaceAll('src:e.image,alt:e.name,fill:!0', 'src:e.image,alt:"",fill:!0')
-        : ordered;
+      const hero = ordered.replace('src:"/home/hero.mp4",mobileSrc:"/home/hero-m.webm"',
+        'src:' + JSON.stringify(heroDesktop) + ',mobileSrc:' + JSON.stringify(heroMobile))
+        .replace('muted:!0,playsInline:!0,preload:"none",onEnded:',
+          'muted:!0,playsInline:!0,preload:"none",poster:' + JSON.stringify(heroPoster) + ',onEnded:');
+      const about = hero.includes('"AboutInvestor.Projects"')
+        ? hero.replaceAll('src:e.image,alt:e.name,fill:!0', 'src:e.image,alt:"",fill:!0')
+        : hero;
       res.end(updateReleaseCopy(replaceContactNumber(updateSharedFooterInScript(updateProjectPickerInScript(updateTaraDetailInScript(about)))).replaceAll(`https://raw.githack.com${environmentPath}`, environmentPrefix)
         .replace('{label:"ENG",value:"en"},{label:"SRB",value:"sr"}', '{label:"ENG",value:"en"}')
         .replace('src:"/residences/hero-bg.webp",alt:"Business Spaces"', 'src:' + JSON.stringify(projectsHeroImage) + ',srcSet:' + JSON.stringify(projectsHeroMobileImage + ' 850w, ' + projectsHeroImage + ' 1672w') + ',sizes:"100vw",alt:""')
