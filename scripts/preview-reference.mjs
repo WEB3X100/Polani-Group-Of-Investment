@@ -287,7 +287,9 @@ function updateRootsSection(html) {
 
 function updateRootsSectionInScript(script) {
   return script.replace(/function eJ\(\)\{let e=\(0,c\.f\)\("Home\.Roots"\)[\s\S]*?(?=function e1\()/,
-    (roots) => roots.replaceAll('href:"/residences"', 'href:"/about-the-investor"'));
+    (roots) => roots.replaceAll('href:"/residences"', 'href:"/about-the-investor"')
+      .replace('s=e.timeline({paused:!0}).to(l.paragraph.words,',
+        's=e.timeline({paused:!0}).set(`${eV} .roots-huge`,{visibility:"hidden",immediateRender:!1},0).to(l.paragraph.words,'));
 }
 
 function rebrandAboutUs(text) {

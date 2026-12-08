@@ -72,6 +72,48 @@ body { background-color: var(--polani-white); color: var(--polani-charcoal); }
   color: var(--polani-white);
 }
 
+/* Keep the animated layers, but reserve space for the progress and kicker before the copy. */
+#RootsMobile > .roots-scroller > .sticky {
+  display: grid;
+  grid-template: auto auto minmax(0, 1fr) / minmax(0, 1fr);
+  row-gap: clamp(.625rem, 2svh, 1.25rem);
+  height: 100svh;
+  padding-block-start: clamp(5.75rem, 12svh, 6.5rem);
+}
+
+#RootsMobile .sticky > .top-23 {
+  position: relative;
+  inset: auto;
+  grid-area: 1 / 1;
+  margin-inline: 1.5rem;
+}
+
+#RootsMobile .sticky > .wrapper {
+  position: relative;
+  inset: auto;
+  grid-area: 2 / 1;
+}
+
+#RootsMobile .roots-screen2 {
+  position: relative;
+  inset: auto;
+  grid-area: 3 / 1;
+  align-items: flex-start;
+  height: auto;
+  min-height: 0;
+  padding-block-start: clamp(.5rem, 5svh, 2.5rem);
+  padding-block-end: clamp(1.5rem, 6svh, 3.5rem);
+}
+
+#RootsMobile .roots-paragraph {
+  font-size: clamp(1.25rem, min(8vw, 5.1svh), 2.5rem);
+  line-height: 1.08;
+}
+
+#RootsMobile .roots-button {
+  margin-block-start: clamp(1rem, 4svh, 2.5rem);
+}
+
 #Installment .installment-trigger {
   position: relative;
   display: grid;
