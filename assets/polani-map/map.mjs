@@ -11,6 +11,7 @@ const photoCard = document.querySelector('.property-photo');
 const photoImage = photoCard.querySelector('img');
 const photoCaption = photoCard.querySelector('figcaption');
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+const compactMap = matchMedia('(max-width: 700px), (pointer: coarse)').matches;
 const buttons = new Map();
 const pins = new Map();
 const plotted = projects.filter(({ point }) => point);
@@ -19,7 +20,7 @@ const emptyFootprint = { type: 'FeatureCollection', features: [] };
 let selected;
 let map;
 let mapReady = false;
-let pitch = 52;
+let pitch = compactMap ? 0 : 52;
 let visibleFootprint = '';
 
 function satelliteUrl(project) {
@@ -151,14 +152,28 @@ for (const project of projects) {
   buttons.set(project.id, button);
   bindPreview(button, project.id);
 }
+function setPitch(value) {
+  pitch = value;
+  for (const control of pitchControl.querySelectorAll('button[data-pitch]')) {
+    control.setAttribute('aria-pressed', String(Number(control.dataset.pitch) === pitch));
+  }
+}
+
+function showMapUnavailable() {
+  mapReady = false;
+  mapStatus.hidden = false;
+  mapStatus.textContent = 'Map unavailable. You can still select a project and open Google Satellite.';
+  pitchControl.hidden = true;
+}
+
 overview.addEventListener('click', () => select(undefined));
 pitchControl.addEventListener('click', (event) => {
   const button = event.target.closest('button[data-pitch]');
   if (!button) return;
-  pitch = Number(button.dataset.pitch);
-  for (const control of pitchControl.querySelectorAll('button')) control.setAttribute('aria-pressed', String(control === button));
-  map?.easeTo({ pitch, duration: reducedMotion.matches ? 0 : 450 });
+  setPitch(Number(button.dataset.pitch));
+  if (mapReady) map.easeTo({ pitch, duration: reducedMotion.matches ? 0 : 450 });
 });
+setPitch(pitch);
 updateSelection();
 
 async function startMap() {
@@ -199,6 +214,7 @@ async function startMap() {
   map = new maplibregl.Map({
     container: 'map', style, center: [-96.7, 33.18], zoom: 7.8, pitch,
     scrollZoom: true, cooperativeGestures: matchMedia('(pointer: coarse)').matches, maxPitch: 60,
+    ...(compactMap ? { pixelRatio: 1, maxTileCacheSize: 40 } : {}),
   });
   map.addControl(new maplibregl.NavigationControl({ visualizePitch: true }), 'bottom-left');
   map.once('load', () => {
@@ -219,11 +235,17 @@ async function startMap() {
     updateSelection();
     moveCamera();
   });
+  map.on('webglcontextlost', showMapUnavailable);
+  map.on('webglcontextrestored', () => {
+    map.once('idle', () => {
+      mapReady = true;
+      mapStatus.hidden = true;
+      pitchControl.hidden = false;
+      moveCamera();
+    });
+  });
   map.on('moveend', updateBuilding);
   map.on('idle', updateBuilding);
 }
 
-startMap().catch(() => {
-  mapStatus.textContent = 'Map unavailable. You can still select a project and open Google Satellite.';
-  pitchControl.hidden = true;
-});
+startMap().catch(showMapUnavailable);

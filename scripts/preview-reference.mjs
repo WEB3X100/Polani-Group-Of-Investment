@@ -7,6 +7,7 @@ import { pipeline } from 'node:stream/promises';
 import { renderDevelopmentCards } from '../assets/development-cards.mjs';
 import { pickerMarkup as projectPickerMarkup, taraMarkup as taraDetailMarkup, projectsHeroImage, projectsHeroMobileImage, projectsHeroCopy, taraStudioImage, taraStudioMobileImage } from '../assets/projects-page.mjs';
 import { aboutPath } from '../assets/about-content.mjs';
+import { mapPage } from '../assets/public-pages.mjs';
 import { aboutHtmlRewriter, replaceAboutFlightCopy } from '../assets/about-preview.mjs';
 
 import { replaceReleaseMarkup, replaceReleasePayload, updateReleaseCopy } from '../assets/release-copy.mjs';
@@ -27,6 +28,9 @@ const heroPoster = '/__polani/hero/tara-farms-first-frame.webp';
 const faviconPath = '/__polani/favicon.png';
 const locationArt = '/__polani/location-vision.webp';
 const projectMapUrl = '/__polani/map/';
+const explorerPath = '/en/3d';
+const explorerRoutingScript = '/__polani/explorer-routing.js';
+const mobileUserAgent = /Android|iPhone|iPad|iPod|Mobile|Windows Phone/i;
 const projectMapTitle = 'Polani projects across Dallas–Fort Worth';
 const installmentAerial = '/__polani/installment-aerial-4k.webp';
 const installmentAerialAlt = 'Aerial view of a waterfront residential neighborhood';
@@ -86,6 +90,7 @@ const scrollCopy = [
   ['A clear architectural vision, a carefully selected location, and thoughtfully curated amenities make Belgrade Arbor a residential destination where quality, comfort, and long-term value naturally converge.', 'From neighbourhood shopping centres to ground-up commercial developments, our portfolio reflects a considered approach to location, opportunity and long-term value.'],
 ];
 export const localFiles = new Map([
+  [explorerRoutingScript, ['../assets/explorer-routing.js', 'text/javascript; charset=utf-8']],
   ['/__polani/preview-inquiry.js', ['../assets/preview-inquiry.js', 'text/javascript; charset=utf-8']],
   ['/__polani/theme.css', ['../polani-theme.css', 'text/css; charset=utf-8']],
   ['/__polani/footer-background.webp', ['../assets/polani-footer-background.webp', 'image/webp']],
@@ -528,6 +533,16 @@ export async function servePreview(req, res, { publicSite = false } = {}) {
   if (/^\/(?:en\/)?(?:enquiry|enquire|inquiry|submit-an-enquiry|submit-an-inquiry)\/?$/.test(path)) return redirect('/en/contact');
   if (path === '/en/projects' || path === '/projects') return redirect('/en/residences');
   if (path === '/about' || path === '/en/about' || path === '/en/about-us') return redirect('/en/about-the-investor');
+  if (path === explorerPath) {
+    res.setHeader('Cache-Control', 'private, no-store');
+    res.setHeader('Vary', 'User-Agent, Sec-CH-UA-Mobile');
+    if (localURL.searchParams.get('view') === 'map' || req.headers['sec-ch-ua-mobile'] === '?1'
+      || mobileUserAgent.test(req.headers['user-agent'] ?? '')) {
+      // Next's Link navigation falls back to the document on a non-Flight response.
+      return res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' })
+        .end(req.method === 'HEAD' ? '' : mapPage);
+    }
+  }
   if (path === '/sitemap.xml') {
     const sitemap = '<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'
       + [...publicPages].map((route) => '<url><loc>' + localURL.origin + route + '</loc></url>').join('') + '</urlset>';
@@ -603,7 +618,9 @@ export async function servePreview(req, res, { publicSite = false } = {}) {
         ? `${target.pathname}${target.search}${target.hash}` : target.href);
     }
     for (const key of ['content-type', 'content-range', 'accept-ranges', 'vary']) {
-      if (response.headers.has(key)) res.setHeader(key, response.headers.get(key));
+      if (!response.headers.has(key)) continue;
+      const value = response.headers.get(key);
+      res.setHeader(key, key === 'vary' && path === explorerPath ? 'User-Agent, Sec-CH-UA-Mobile, ' + value : value);
     }
     res.statusCode = response.status;
     if (!response.body) return res.end();
@@ -615,7 +632,10 @@ export async function servePreview(req, res, { publicSite = false } = {}) {
       const html = (await response.text()).replace(
         '<video muted="" playsInline="" preload="none" class="block h-full w-full object-cover">',
         '<video muted="" playsInline="" preload="none" poster="' + heroPoster + '" class="block h-full w-full object-cover">');
-      const themedHtml = removeSerbianMetadata(rebrandRouteMetadata(html)).replaceAll(`${reference.origin}/`, '/')
+      const routed = path === explorerPath
+        ? html.replace('<head>', '<head><script src="' + explorerRoutingScript + '"></script>')
+        : html.replace('</head>', '<script src="' + explorerRoutingScript + '" defer></script></head>');
+      const themedHtml = removeSerbianMetadata(rebrandRouteMetadata(routed)).replaceAll(`${reference.origin}/`, '/')
         .replace(`class="${originalHeroClass}">Belgrade Arbor</h1>`, `class="${originalHeroClass}">${heroHeading}</h1>`)
         .replace('</head>', '<link rel="stylesheet" href="/__polani/theme.css">'
           + '<link rel="stylesheet" href="/__polani/development-cards.css"><script src="/__polani/development-card-controls.js" defer></script>'

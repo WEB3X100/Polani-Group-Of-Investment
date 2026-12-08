@@ -1,0 +1,27 @@
+(() => {
+  const explore = '/en/3d';
+  const touch = matchMedia('(hover: none) and (pointer: coarse)').matches
+    || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  if (!touch) return;
+
+  const mapURL = (url) => {
+    url.searchParams.set('view', 'map');
+    return url.href;
+  };
+  if (location.pathname === explore) {
+    const url = new URL(location.href);
+    if (url.searchParams.get('view') !== 'map') location.replace(mapURL(url));
+    return;
+  }
+
+  document.addEventListener('click', (event) => {
+    if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    const link = event.target instanceof Element && event.target.closest('a[href]');
+    if (!link || link.target === '_blank') return;
+    const url = new URL(link.href);
+    if (url.origin !== location.origin || url.pathname !== explore) return;
+    event.preventDefault();
+    event.stopPropagation();
+    location.assign(mapURL(url));
+  }, true);
+})();

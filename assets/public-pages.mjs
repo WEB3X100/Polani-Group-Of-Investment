@@ -27,12 +27,12 @@ export const publicFooter = `
         <li><a href="/">Home</a></li>
         <li><a href="/en/3d">3D Experience</a></li>
         <li><a href="${projectsPath}">Projects</a></li>
-        <li><a href="/en/3d#page-content">Location</a></li>
+        <li><a href="/en#Around">Location</a></li>
         <li><a href="/en/contact">Contact</a></li>
-        <li><a href="/#about">About Us</a></li>
+        <li><a href="/en/about-the-investor">About Us</a></li>
       </ul>
       <ul class="polani-footer-resources">
-        <li><a href="/#faq">FAQ</a></li>
+        <li><a href="/en/faq">FAQ</a></li>
         <li><a href="/en/privacy-policy">Privacy policy</a></li>
       </ul>
     </nav>
@@ -53,7 +53,7 @@ const header = `
 <header class="public-nav">
   <details><summary>Menu</summary>
     <nav aria-label="Main navigation">
-      <a href="/">Home</a><a href="/#about">About Us</a><a href="${projectsPath}">Projects</a><a href="/en/3d">3D Map</a><a href="/#faq">FAQ</a><a href="/en/privacy-policy">Privacy policy</a>
+      <a href="/">Home</a><a href="/en/about-the-investor">About Us</a><a href="${projectsPath}">Projects</a><a href="/en/3d">3D Map</a><a href="/en/faq">FAQ</a><a href="/en/privacy-policy">Privacy policy</a>
     </nav>
   </details>
   <a class="public-home" href="/" aria-label="Polani Group of Investments home"><img src="/__polani/plaza.png" alt="" width="85" height="35"></a>
@@ -111,8 +111,8 @@ export function renderContactPage(contactForm) {
 }
 
 export const mapPage = page({
-  path: '/en/3d', title: '3D Project Map', description: 'Explore Polani project locations across Dallas–Fort Worth on an interactive map.',
-  main: '<main class="public-map" id="page-content"><h1 class="heading-1">Project map</h1><p>Explore Polani properties across Dallas–Fort Worth. Select a property by name or choose a pin to view its address, available photos and a Google Satellite link.</p><iframe src="/__polani/map/" title="Interactive Dallas–Fort Worth project map"></iframe></main>',
+  path: '/en/3d', title: '3D Explorer', description: 'Explore Polani project locations across Dallas–Fort Worth on an interactive map.',
+  main: '<main class="public-map" id="page-content"><h1 class="heading-1">3D Explorer</h1><p>Explore Polani properties across Dallas–Fort Worth. Select a property by name or choose a pin to view its address, available photos and a Google Satellite link.</p><iframe src="/__polani/map/" title="Interactive Dallas–Fort Worth project map"></iframe></main>',
 });
 
 export const privacyPage = page({
