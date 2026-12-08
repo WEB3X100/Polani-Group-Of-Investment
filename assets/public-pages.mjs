@@ -1,6 +1,7 @@
-import { contactPath, pickerMarkup, projectEmail, projectsDescription, projectsHeroImage, projectsHeroMarkup, projectsPath, taraMarkup, taraPath, taraStudioImage } from './projects-page.mjs';
+import { contactPath, pickerMarkup, projectEmail, projectsHeroMarkup, projectsPath, taraMarkup, taraPath } from './projects-page.mjs';
+import { pageMetadataMarkup } from './site-metadata.mjs';
 
-export const publicOrigin = 'https://polani-group-of-investments.vercel.app';
+export { publicOrigin } from './site-metadata.mjs';
 export const footerIncludes = '<link rel="stylesheet" href="/__polani/site-footer.css"><script src="/__polani/footer-controls.js" defer></script>';
 export const publicFooter = `
 <footer class="polani-footer polani-footer-native">
@@ -60,18 +61,11 @@ const header = `
   <a class="public-inquire" href="/en/contact">Inquire</a>
 </header>`;
 
-function page({ path, title, description, main, script, socialImage = projectsHeroImage }) {
-  const metadata = title + ' | Polani Group of Investments';
+function page({ path, main, script }) {
   return `<!doctype html><html lang="en"><head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <meta name="description" content="${description}">
-  ${path ? '<link rel="canonical" href="' + publicOrigin + path + '">' : '<meta name="robots" content="noindex">'}
-  <meta property="og:title" content="${metadata}">
-  <meta property="og:description" content="${description}">
-  <meta property="og:image" content="${publicOrigin + socialImage}">
-  <meta name="twitter:card" content="summary_large_image">
-  <title>${metadata}</title>
+  ${pageMetadataMarkup(path)}
   <link rel="icon" href="/__polani/favicon.png" type="image/png">
   <link rel="stylesheet" href="/__polani/theme.css">
   <link rel="stylesheet" href="/__polani/site-typography.css">
@@ -84,19 +78,18 @@ function page({ path, title, description, main, script, socialImage = projectsHe
 }
 
 export const projectsPage = page({
-  path: projectsPath, title: 'Projects', description: projectsDescription,
+  path: projectsPath,
   main: `<main id="page-content"><section class="projects-hero">${projectsHeroMarkup}</section><section id="Picker" class="polani-project-picker" aria-label="Projects and investment calculator">${pickerMarkup}</section></main>`,
 });
 
 export const taraPage = page({
-  path: taraPath, title: 'Tara Farms Plaza', socialImage: taraStudioImage,
-  description: 'Explore Tara Farms Plaza, a neighborhood retail center in Anna, Texas, with a site plan, illustrative aerial view and project details.',
+  path: taraPath,
   main: '<main id="page-content"><section class="tara-detail">' + taraMarkup + '</section></main>',
 });
 
 export function renderContactPage(contactForm) {
   return page({
-    path: contactPath, title: 'Contact', description: 'Contact Polani Group of Investments to discuss real estate projects and availability.',
+    path: contactPath,
     script: '/__polani/contact-controls.js',
     main: `<main class="public-text public-contact" id="page-content">
       <div>
@@ -111,12 +104,12 @@ export function renderContactPage(contactForm) {
 }
 
 export const mapPage = page({
-  path: '/en/3d', title: '3D Explorer', description: 'Explore Polani project locations across Dallas–Fort Worth on an interactive map.',
+  path: '/en/3d',
   main: '<main class="public-map" id="page-content"><h1 class="heading-1">3D Explorer</h1><p>Explore Polani properties across Dallas–Fort Worth. Select a property by name or choose a pin to view its address, available photos and a Google Satellite link.</p><iframe src="/__polani/map/" title="Interactive Dallas–Fort Worth project map"></iframe></main>',
 });
 
 export const privacyPage = page({
-  path: '/en/privacy-policy', title: 'Privacy policy', description: 'Website privacy and contact information for Polani Group of Investments.',
+  path: '/en/privacy-policy',
   main: `<main class="public-text" id="page-content">
     <h1 class="heading-1">Privacy policy</h1>
     <p>The investment calculator runs in your browser. It does not send your inputs to Polani Group Of Investments.</p>
@@ -126,7 +119,6 @@ export const privacyPage = page({
 });
 
 export const notFoundPage = page({
-  title: 'Page not found', description: 'Find your way back to Polani Group of Investments.',
   main: `<main class="public-text" id="page-content"><h1 class="heading-1">Page not found</h1><p>The page may have moved.</p><a class="public-cta" href="${projectsPath}">Browse projects</a></main>`,
 });
 

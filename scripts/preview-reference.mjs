@@ -7,12 +7,12 @@ import { pipeline } from 'node:stream/promises';
 import { renderDevelopmentCards } from '../assets/development-cards.mjs';
 import { pickerMarkup as projectPickerMarkup, taraMarkup as taraDetailMarkup, projectsHeroImage, projectsHeroMobileImage, projectsHeroCopy, taraStudioImage, taraStudioMobileImage } from '../assets/projects-page.mjs';
 import { aboutPath } from '../assets/about-content.mjs';
-import { mapPage } from '../assets/public-pages.mjs';
+import { mapPage, notFoundPage } from '../assets/public-pages.mjs';
+import { publicOrigin, socialImagePath, updateDocumentMetadata, updateFlightMetadata } from '../assets/site-metadata.mjs';
 import { aboutHtmlRewriter, replaceAboutFlightCopy } from '../assets/about-preview.mjs';
 
 import { replaceReleaseMarkup, replaceReleasePayload, updateReleaseCopy } from '../assets/release-copy.mjs';
 
-const publicOrigin = 'https://polani-group-of-investments.vercel.app';
 const publicPages = new Set(['/en','/en/3d','/en/residences','/en/residences/a-1-01','/en/contact','/en/about-the-investor','/en/faq','/en/privacy-policy']);
 const runtimeAsset = /^\/(?:_next\/static\/|_next\/image$|__preview-environment\/|(?:home|faq|about-the-investor|residences|single-appartment|contact|glb|fonts|icons|images|models|3d)\/)[^?]*$/;
 const rootAsset = /^\/[a-z0-9_-]+\.(?:webp|png|jpg|jpeg|svg|woff2|mp4|glb|hdr)$/i;
@@ -90,6 +90,7 @@ const scrollCopy = [
   ['A clear architectural vision, a carefully selected location, and thoughtfully curated amenities make Belgrade Arbor a residential destination where quality, comfort, and long-term value naturally converge.', 'From neighbourhood shopping centres to ground-up commercial developments, our portfolio reflects a considered approach to location, opportunity and long-term value.'],
 ];
 export const localFiles = new Map([
+  [socialImagePath, ['../assets/polani-group-share-v1.jpg', 'image/jpeg']],
   [explorerRoutingScript, ['../assets/explorer-routing.js', 'text/javascript; charset=utf-8']],
   ['/__polani/preview-inquiry.js', ['../assets/preview-inquiry.js', 'text/javascript; charset=utf-8']],
   ['/__polani/theme.css', ['../polani-theme.css', 'text/css; charset=utf-8']],
@@ -296,6 +297,7 @@ function rebrandAboutUs(text) {
 function renameProjectsMarkup(html) {
   return html
     .replace(/<a\b(?=[^>]*\bhrefLang="sr")[^>]*>SRB<\/a>/gi, '')
+    .replace('Look farther with a fuller palette of possibilities. A bold architectural expression, with a facade inspired by tree canopies.', projectsHeroCopy)
     .replace('src="/residences/hero-bg.webp" alt="Business Spaces"', 'src="' + projectsHeroImage + '" srcSet="' + projectsHeroMobileImage + ' 850w, ' + projectsHeroImage + ' 1672w" sizes="100vw" alt=""')
     .replace(/(<h1 class="text-cream-dark hero uppercase">)Residences(<\/h1>)/, '$1Projects$2')
     .replace(/<a\b[^>]*href="\/(?:(?:en|sr)\/)?residences"[^>]*>[\s\S]*?<\/a>/g,
@@ -465,7 +467,7 @@ function replaceFlightCopy(payload, pathname) {
   const rewrite = (text) => {
     if (pathname.replace(/\/$/, '') === aboutPath) text = replaceAboutFlightCopy(text);
     const updated = renameProjectsMessages(updateRootsMessages(replaceSiteCopy(removeSerbianMetadata(rebrandRouteMetadata(text)))));
-    return replaceRouteCopy(replaceReleasePayload(updated), pathname);
+    return updateFlightMetadata(replaceRouteCopy(replaceReleasePayload(updated), pathname), pathname);
   };
   let offset = 0;
   while (offset < bytes.length) {
@@ -521,6 +523,7 @@ export async function servePreview(req, res, { publicSite = false } = {}) {
   const redirect = (path, status = 308) => res.writeHead(status, { Location: path + localURL.search }).end();
   const path = localURL.pathname;
   if (path === '/') return redirect('/en', 302);
+  if (path === '/opengraph-image.jpg' || path === '/twitter-image.jpg') return redirect(socialImagePath, 307);
   if (path === '/home/hero.mp4') return redirect(heroDesktop, 307);
   if (path === '/home/hero-m.webm') return redirect(heroMobile, 307);
   if (serbianPrefix.test(path) || legacyUnprefixedPage.test(path)) {
@@ -549,7 +552,8 @@ export async function servePreview(req, res, { publicSite = false } = {}) {
     return res.writeHead(200, { 'Content-Type': 'application/xml; charset=utf-8' }).end(req.method === 'HEAD' ? '' : sitemap);
   }
   if (publicSite && !publicPages.has(path) && !runtimeAsset.test(path) && !rootAsset.test(path)
-    && !localFiles.has(path)) return res.writeHead(404).end('Page not found.');
+    && !localFiles.has(path)) return res.writeHead(404, { 'Content-Type': 'text/html; charset=utf-8' })
+      .end(req.method === 'HEAD' ? '' : notFoundPage);
   if (publicSite && path === '/_next/image') {
     const image = localURL.searchParams.get('url');
     if (!image || !/^\/(?!\/)/.test(image) || image.includes('\\') || !/\.(?:webp|png|jpe?g|svg|avif)$/i.test(image)) {
@@ -645,7 +649,10 @@ export async function servePreview(req, res, { publicSite = false } = {}) {
       const sections = updateDevelopmentsSection(removeRetiredHomeSections(updateProjectMap(updated)));
       const home = updateInstallmentSection(updateRootsSection(orderClosingHomeSections(sections)));
       const page = taraDetailRoute.test(localURL.pathname) ? replaceTaraDetail(home) : home;
-      res.end(replaceHtmlCopy(renameProjectsMarkup(updateSharedFooter(replaceProjectPicker(page))), localURL.pathname));
+      const branded = renameProjectsMarkup(updateSharedFooter(replaceProjectPicker(page)))
+        .replace(/<a class="(relative z-10|flex-1 max-md:hidden)" href="\/en">/g,
+          '<a class="$1" href="/en" aria-label="Polani Group of Investments home">');
+      res.end(updateDocumentMetadata(replaceHtmlCopy(branded, path), path));
     } else if (type.includes('text/x-component')) {
       res.end(replaceFlightCopy(await response.text(), localURL.pathname));
     } else if (localURL.pathname.endsWith('.js') && type.includes('javascript') && !headers.has('range')) {
@@ -659,7 +666,9 @@ export async function servePreview(req, res, { publicSite = false } = {}) {
       const about = hero.includes('"AboutInvestor.Projects"')
         ? hero.replaceAll('src:e.image,alt:e.name,fill:!0', 'src:e.image,alt:"",fill:!0')
         : hero;
-      res.end(updateReleaseCopy(replaceContactNumber(updateSharedFooterInScript(updateProjectPickerInScript(updateTaraDetailInScript(about)))).replaceAll(`https://raw.githack.com${environmentPath}`, environmentPrefix)
+      const namedLinks = about.replace(/(href:"\/",onClick:e=>[bL]\(e,"\/"\),className:"(?:relative z-10|flex-1 max-md:hidden)")/g,
+        '$1,"aria-label":"Polani Group of Investments home"');
+      res.end(updateReleaseCopy(replaceContactNumber(updateSharedFooterInScript(updateProjectPickerInScript(updateTaraDetailInScript(namedLinks)))).replaceAll(`https://raw.githack.com${environmentPath}`, environmentPrefix)
         .replace('{label:"ENG",value:"en"},{label:"SRB",value:"sr"}', '{label:"ENG",value:"en"}')
         .replace('src:"/residences/hero-bg.webp",alt:"Business Spaces"', 'src:' + JSON.stringify(projectsHeroImage) + ',srcSet:' + JSON.stringify(projectsHeroMobileImage + ' 850w, ' + projectsHeroImage + ' 1672w') + ',sizes:"100vw",alt:""')
         .replace(`className:"${originalHeroClass}",children:"Belgrade Arbor"`, `className:"${originalHeroClass}",children:"${heroHeading}"`)));

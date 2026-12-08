@@ -1,4 +1,10 @@
 (() => {
+  if (location.pathname === '/en') {
+    const legacyAnchors = new Map([['#about', '/en/about-the-investor'], ['#faq', '/en/faq']]);
+    const page = legacyAnchors.get(location.hash);
+    if (page) { location.replace(page + location.search); return; }
+  }
+
   const explore = '/en/3d';
   const touch = matchMedia('(hover: none) and (pointer: coarse)').matches
     || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
