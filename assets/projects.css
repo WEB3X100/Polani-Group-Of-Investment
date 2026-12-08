@@ -76,6 +76,7 @@
 
 .phase-panel {
   box-sizing: border-box;
+  container-type: inline-size;
   min-width: 0;
   padding: clamp(1rem, 2vw, 1.8rem);
   color: #faf5ec;
@@ -155,7 +156,7 @@
   .polani-project-picker-layout { grid-template-columns: minmax(0, 1fr); }
   .polani-project-results { grid-column: auto; }
 }
-@media (max-width: 36rem) {
+@container (max-width: 26rem) {
   .phase-fields :is(label:has(select), .phase-progress) { grid-column: 1 / -1; }
 }
 @media (prefers-reduced-motion: reduce) {

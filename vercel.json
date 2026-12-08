@@ -5,6 +5,8 @@
   "outputDirectory": "dist",
   "cleanUrls": true,
   "redirects": [
+    { "source": "/sr", "destination": "/", "permanent": true },
+    { "source": "/sr/:path*", "destination": "/en/:path*", "permanent": true },
     { "source": "/en", "destination": "/", "permanent": false },
     { "source": "/en/projects", "destination": "/en/residences", "permanent": true },
     { "source": "/en/about-the-investor", "destination": "/#about", "permanent": false },
