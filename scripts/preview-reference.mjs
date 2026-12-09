@@ -25,6 +25,11 @@ const heroHeading = 'Polani G Investments';
 const heroDesktop = '/__polani/hero/tara-farms-desktop-v3.mp4';
 const heroMobile = '/__polani/hero/tara-farms-mobile-v3.mp4';
 const heroPoster = '/__polani/hero/tara-farms-first-frame.webp';
+const heroVideoMarkup = '<video muted="" playsInline="" preload="auto" poster="' + heroPoster + '" class="block h-full w-full object-cover"></video>';
+// Discover the selected file during HTML parsing. Hydration keeps the same source.
+const heroVideoBootstrap = '<script>{const script=document.currentScript;script.previousElementSibling.src='
+  + 'matchMedia("(max-width: 600px)").matches?' + JSON.stringify(heroMobile) + ':' + JSON.stringify(heroDesktop)
+  + ';script.remove()}</script>';
 const faviconPath = '/__polani/favicon.png';
 const locationArt = '/__polani/location-vision.webp';
 const projectMapUrl = '/__polani/map/';
@@ -33,6 +38,8 @@ const explorerRoutingScript = '/__polani/explorer-routing.js';
 const mobileUserAgent = /Android|iPhone|iPad|iPod|Mobile|Windows Phone/i;
 const projectMapTitle = 'Polani projects across Dallas–Fort Worth';
 const installmentAerial = '/__polani/installment-aerial-4k.webp';
+const installmentAerialMobile = '/__polani/installment-aerial-1600.webp';
+const installmentAerialDesktop = '/__polani/installment-aerial-2560.webp';
 const installmentAerialAlt = 'Aerial view of a waterfront residential neighborhood';
 const trackRecordMetrics = [
   ['XX+', 'Years of real estate experience'],
@@ -43,8 +50,10 @@ const trackRecordMetrics = [
 ];
 const trackRecordMarkup = '<div class="installment-trigger trigger">'
   + '<div class="installment-reveal-image"><div class="reveal-image-zoom">'
+  + '<picture><source media="(max-width: 767px)" srcset="' + installmentAerialMobile + '">'
+  + '<source media="(max-height: 1120px) and (max-width: 2200px)" srcset="' + installmentAerialDesktop + '">'
   + '<img class="installment-parallax" src="' + installmentAerial + '" alt="' + installmentAerialAlt + '" loading="lazy" decoding="async">'
-  + '</div></div><div class="installment-reveal-content"><div class="track-record">'
+  + '</picture></div></div><div class="installment-reveal-content"><div class="track-record">'
   + '<h2 class="heading-2 text-cream-dark">Our Track Record</h2><dl class="track-record-metrics">'
   + trackRecordMetrics.map(([value, label]) => '<div><dt>' + label + '</dt><dd class="heading-2 text-accent italic">' + value + '</dd></div>').join('')
   + '</dl><a class="investment-explore" href="/en/residences#Picker">Explore your investment scenario '
@@ -115,6 +124,8 @@ export const localFiles = new Map([
   [faviconPath, ['../assets/polani-favicon.png', 'image/png']],
   [locationArt, ['../assets/polani-location-vision.webp', 'image/webp']],
   [installmentAerial, ['../assets/polani-installment-aerial-4k.webp', 'image/webp']],
+  [installmentAerialMobile, ['../assets/polani-installment-aerial-1600.webp', 'image/webp']],
+  [installmentAerialDesktop, ['../assets/polani-installment-aerial-2560.webp', 'image/webp']],
   [projectMapUrl, ['../assets/polani-map/index.html', 'text/html; charset=utf-8']],
   [projectMapUrl + 'map.css', ['../assets/polani-map/map.css', 'text/css; charset=utf-8']],
   [projectMapUrl + 'map.mjs', ['../assets/polani-map/map.mjs', 'text/javascript; charset=utf-8']],
@@ -368,7 +379,7 @@ function updateRootsMessages(text) {
 function updateDevelopmentsSection(html) {
   return html.replace(/<section id="Residences"[^>]*>[\s\S]*?<\/section>/,
     '<section id="Residences" class="relative z-1"><div class="trigger polani-developments-stage">'
-      + '<img src="' + developmentsBackground + '" alt="" class="' + developmentsBackgroundClass + '" loading="eager">'
+      + '<img src="' + developmentsBackground + '" alt="" class="' + developmentsBackgroundClass + '" loading="lazy" decoding="async">'
       + '<div class="polani-developments-copy"><h2 class="' + developmentsHeadingClass + '">' + developmentsHeading + '</h2>'
       + '<ul class="' + developmentsCardsClass + '" aria-label="' + developmentsCardsLabel + '">' + developmentsCardsMarkup + '</ul>'
       + '<p class="' + developmentsCopyClass + '">' + developmentsCopy + '</p></div></div></section>');
@@ -380,7 +391,7 @@ function updateDevelopmentsSectionInScript(script) {
     'e.timeline({scrollTrigger:{trigger:".trigger",scrub:!0}}).to(".background",{top:"+=20rem",ease:"power1.inOut"}),',
     'e.timeline({scrollTrigger:{trigger:".trigger",start:"top 70%"}}).fromTo(".trigger",{clipPath:"inset(0% 100% 0% 0%)"},{clipPath:"inset(0% 0% 0% 0%)",duration:1.7,ease:"power2.inOut"},0).fromTo(".background",{scale:1.1},{scale:1,duration:1.7,ease:"power2.inOut"},0)',
     '});return(0,r.jsx)("section",{ref:t,id:"Residences",className:"relative z-1",children:(0,r.jsxs)("div",{className:"trigger polani-developments-stage",children:[',
-    '(0,r.jsx)("img",{src:' + JSON.stringify(developmentsBackground) + ',alt:"",className:' + JSON.stringify(developmentsBackgroundClass) + ',loading:"eager"}),',
+    '(0,r.jsx)("img",{src:' + JSON.stringify(developmentsBackground) + ',alt:"",className:' + JSON.stringify(developmentsBackgroundClass) + ',loading:"lazy",decoding:"async"}),',
     '(0,r.jsxs)("div",{className:"polani-developments-copy",children:[',
     '(0,r.jsx)(s.f,{as:"h2",className:' + JSON.stringify(developmentsHeadingClass) + ',children:' + JSON.stringify(developmentsHeading) + '}),',
     '(0,r.jsx)("ul",{className:' + JSON.stringify(developmentsCardsClass) + ',"aria-label":' + JSON.stringify(developmentsCardsLabel)
@@ -418,14 +429,46 @@ function updateLocationSectionInScript(script) {
 
 function updateProjectMap(html) {
   return html.replace(/<section id="Around"[^>]*>[\s\S]*?<\/section>/,
-    '<section id="Around"><iframe class="polani-project-map" src="' + projectMapUrl
-    + '" title="' + projectMapTitle + '" loading="lazy"></iframe></section>');
+    '<section id="Around"><iframe class="polani-project-map" title="' + projectMapTitle + '"></iframe></section>');
 }
 
 function updateProjectMapInScript(script) {
-  return script.replace(/function eW\(\)\{let e=\(0,c\.f\)\("Home\.Around"\)[\s\S]*?(?=let eC=)/,
-    'function eW(){return(0,r.jsx)("section",{id:"Around",children:(0,r.jsx)("iframe",{className:"polani-project-map",src:'
-    + JSON.stringify(projectMapUrl) + ',title:' + JSON.stringify(projectMapTitle) + ',loading:"lazy"})})}');
+  const replacement = [
+    'function eW(){const frame=(0,l.useRef)(null);',
+    '(0,l.useEffect)(()=>{const element=frame.current;if(!element||element.hasAttribute("src"))return;',
+    'const observer=new IntersectionObserver(([entry])=>{if(!entry.isIntersecting)return;',
+    'observer.disconnect();element.src=' + JSON.stringify(projectMapUrl) + '},{rootMargin:"1000px 0px"});',
+    'observer.observe(element);return()=>observer.disconnect()},[]);',
+    'return(0,r.jsx)("section",{id:"Around",children:(0,r.jsx)("iframe",{ref:frame,className:"polani-project-map",',
+    'title:' + JSON.stringify(projectMapTitle) + '})})}',
+  ].join('');
+  return script.replace(/function eW\(\)\{let e=\(0,c\.f\)\("Home\.Around"\)[\s\S]*?(?=let eC=)/, () => replacement);
+}
+
+function optimizeHomepageMotion(script) {
+  return script
+    // Match the existing ease and timing using two DOM updates instead of re-rendering the loader.
+    .replace('[m,d]=(0,l.useState)(0),p=(0,e8.x)()', 'bar=(0,l.useRef)(null),percent=(0,l.useRef)(null),p=(0,e8.x)()')
+    .replace('p.current?.stop(),r.src=window.matchMedia("(max-width: 600px)").matches&&t?t:e,r.load();let s={value:0};',
+      'p.current?.stop();const src=matchMedia("(max-width: 600px)").matches&&t?t:e;if(r.getAttribute("src")!==src)r.src=src;'
+      + 'let s={value:0};const update=()=>{if(bar.current)bar.current.style.width=s.value+"%";'
+      + 'const label=percent.current?.firstChild,value=String(Math.round(s.value));if(label&&label.nodeValue!==value)label.nodeValue=value};')
+    .replace('onUpdate:()=>{d(s.value)},onComplete:()=>{d(100),v.U.to(".loader"',
+      'onUpdate:update,onComplete:()=>{update(),v.U.to(".loader"')
+    .replace('style:{width:`${m}%`}', 'ref:bar,style:{width:"0%"}')
+    .replace('className:"heading-3 mt-4",children:[Math.round(m),"%"]', 'ref:percent,className:"heading-3 mt-4",children:[0,"%"]')
+    // Keep the same start margin and loop, and suspend decoding after the video scrolls away.
+    .replace('let r=new IntersectionObserver(([t])=>{t.isIntersecting&&(r.disconnect(),a.muted=!0,a.getAttribute("src")||(a.src=e,a.load()),a.play().catch(()=>{}))},{rootMargin:t});',
+      'let r=new IntersectionObserver(([t])=>{if(t.isIntersecting){a.muted=!0;if(!a.hasAttribute("src"))a.src=e;a.play().catch(()=>{})}else a.pause()},{rootMargin:t});')
+    .replace('return r.observe(a),()=>r.disconnect()},[e,t])', 'return r.observe(a),()=>{r.disconnect();a.pause()}},[e,t])')
+    // Avoid driving the desktop Legacy mouse effects while the section is away from the viewport.
+    .replace('return window.addEventListener("mousemove",r),()=>{window.removeEventListener("mousemove",r)}},[]),(0,r.jsxs)(r.Fragment,',
+      'const section=t.current?.closest("#Roots");if(!section)return;'
+      + 'const observer=new IntersectionObserver(([entry])=>{'
+      + 'if(entry.isIntersecting)window.addEventListener("mousemove",r,{passive:!0});else window.removeEventListener("mousemove",r)'
+      + '},{rootMargin:"100px"});observer.observe(section);return()=>{observer.disconnect();window.removeEventListener("mousemove",r)}},[]),(0,r.jsxs)(r.Fragment,')
+    .replace('return n.current=e,e.on("scroll",v.f.update),p.U.ticker.add(t=>{e.raf(1e3*t)}),()=>{e.destroy(),n.current=null}',
+      'const tick=t=>e.raf(1e3*t);return n.current=e,e.on("scroll",v.f.update),p.U.ticker.add(tick),()=>{p.U.ticker.remove(tick),e.destroy(),n.current=null}');
 }
 
 function replaceSiteCopy(text) {
@@ -643,9 +686,17 @@ export async function servePreview(req, res, { publicSite = false } = {}) {
       res.setHeader(key, key === 'vary' && path === explorerPath ? 'User-Agent, Sec-CH-UA-Mobile, ' + value : value);
     }
     res.statusCode = response.status;
-    if (!response.body) return res.end();
-
     const type = response.headers.get('content-type') ?? '';
+    if (publicSite && response.status === 200 && !localURL.search && !headers.has('range')
+      && path.startsWith('/_next/static/immutable/')) {
+      if (type.includes('javascript')) {
+        // Patched chunks can change on deploy even if the upstream URL remains the same.
+        res.setHeader('Vercel-CDN-Cache-Control', 'public, s-maxage=3600');
+      } else if (type.includes('text/css') || /\.(?:woff2?|otf|ttf)$/.test(path)) {
+        res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
+      }
+    }
+    if (!response.body) return res.end();
     if (type.includes('text/html') && !publicPages.has(path) && publicSite) return res.writeHead(404).end();
     if (type.includes('text/html')) {
       res.setHeader('Content-Security-Policy', "form-action 'none'; connect-src 'self' blob: https://www.gstatic.com/draco/ https://raw.githack.com/pmndrs/drei-assets/; base-uri 'self'");
@@ -653,9 +704,8 @@ export async function servePreview(req, res, { publicSite = false } = {}) {
         .replace(/<script>\(self\.__next_s=self\.__next_s\|\|\[\]\)\.push\(\[0,\{"children":"(?:[^"\\]|\\.)*?GTM-[A-Z0-9]+(?:[^"\\]|\\.)*","id":"gtm-script"\}\]\)<\/script>/gi, '')
         .replace(/<link\b(?=[^>]*\bhref="https:\/\/js-eu1\.hs-scripts\.com\/148338609\.js")[^>]*>/gi, '')
         .replace(/<noscript><iframe src="https:\/\/www\.googletagmanager\.com\/ns\.html\?id=GTM-[A-Z0-9]+"[^>]*><\/iframe><\/noscript>/gi, '')
-        .replace(
-        '<video muted="" playsInline="" preload="none" class="block h-full w-full object-cover">',
-        '<video muted="" playsInline="" preload="auto" poster="' + heroPoster + '" class="block h-full w-full object-cover">');
+        .replace('<video muted="" playsInline="" preload="none" class="block h-full w-full object-cover"></video>',
+          heroVideoMarkup + (path === '/en' ? heroVideoBootstrap : ''));
       const routed = path === explorerPath
         ? html.replace('<head>', '<head><script src="' + explorerRoutingScript + '"></script>')
         : html.replace('</head>', '<script src="' + explorerRoutingScript + '" defer></script></head>');
@@ -679,10 +729,10 @@ export async function servePreview(req, res, { publicSite = false } = {}) {
       const updated = removeResidenceOptionsInScript(pairMobileScrollImagesInScript(await response.text()));
       const script = updateDevelopmentsSectionInScript(removeRetiredHomeSectionsInScript(updateProjectMapInScript(updateLocationSectionInScript(updated))));
       const ordered = updateInstallmentSectionInScript(updateRootsSectionInScript(orderClosingHomeSectionsInScript(script)));
-      const hero = ordered.replace('src:"/home/hero.mp4",mobileSrc:"/home/hero-m.webm"',
+      const hero = optimizeHomepageMotion(ordered).replace('src:"/home/hero.mp4",mobileSrc:"/home/hero-m.webm"',
         'src:' + JSON.stringify(heroDesktop) + ',mobileSrc:' + JSON.stringify(heroMobile))
         .replace('muted:!0,playsInline:!0,preload:"none",onEnded:',
-          'muted:!0,playsInline:!0,preload:"auto",poster:' + JSON.stringify(heroPoster) + ',onEnded:')
+          'muted:!0,playsInline:!0,preload:"auto",suppressHydrationWarning:!0,poster:' + JSON.stringify(heroPoster) + ',onEnded:')
         .replace(/(onEnded:\(\)=>\{let e=new [^{}]+\{type:"chars"\}\);[^}]+\}\),[^;]*?)\.timeline\(\)(?=\.to\(s\.current,\{opacity:1,duration:\.8)/,
           '$1.timeline().timeScale(2)');
       const about = hero.includes('"AboutInvestor.Projects"')
