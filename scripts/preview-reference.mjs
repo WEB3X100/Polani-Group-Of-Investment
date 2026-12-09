@@ -22,8 +22,8 @@ const port = Number(process.env.POLANI_PREVIEW_PORT || 4173);
 const environmentPrefix = '/__preview-environment/';
 const environmentPath = '/pmndrs/drei-assets/456060a26bbeb8fdf79326f224b6d99b8bcce736/hdri/';
 const heroHeading = 'Polani G Investments';
-const heroDesktop = '/__polani/hero/tara-farms-desktop-v2.mp4';
-const heroMobile = '/__polani/hero/tara-farms-mobile-v2.mp4';
+const heroDesktop = '/__polani/hero/tara-farms-desktop-v3.mp4';
+const heroMobile = '/__polani/hero/tara-farms-mobile-v3.mp4';
 const heroPoster = '/__polani/hero/tara-farms-first-frame.webp';
 const faviconPath = '/__polani/favicon.png';
 const locationArt = '/__polani/location-vision.webp';
@@ -458,7 +458,21 @@ function replaceRouteCopy(text, pathname) {
     .replace(/(?:https:\/\/belgradearbor\.rs)?\/(?:opengraph|twitter)-image\.jpg/g, taraStudioImage);
 }
 
+function stripReferenceTracking(payload) {
+  // These containers belong to the reference site, including the pixels they load.
+  const tagFrame = /(^|\n)([\da-f]+):\["\$","iframe",null,\{"src":"https:\/\/www\.googletagmanager\.com\/ns\.html\?id=GTM-[A-Z0-9]+"[^\r\n]*\]/i;
+  const iframe = tagFrame.exec(payload);
+  if (iframe) {
+    payload = payload.replace(tagFrame, '$1$2:null');
+    payload = payload.replace('["$","noscript",null,{"children":"$' + iframe[2] + '"}],', '');
+  }
+  return payload
+    .replace(/\["\$","\$L[\da-f]+",null,\{"id":"gtm-script","strategy":"beforeInteractive","dangerouslySetInnerHTML":\{"__html":"(?:[^"\\]|\\.)*?GTM-[A-Z0-9]+(?:[^"\\]|\\.)*"\}\}\],/gi, '')
+    .replace(/\["\$","\$L[\da-f]+",null,\{"id":"hs-script-loader","strategy":"afterInteractive","src":"https:\/\/js-eu1\.hs-scripts\.com\/148338609\.js"\}\],/gi, '');
+}
+
 function replaceFlightCopy(payload, pathname) {
+  payload = stripReferenceTracking(payload);
   // Flight text records use UTF-8 byte lengths, including when the next record
   // starts immediately after the text. Recalculate lengths when copy changes.
   const bytes = Buffer.from(payload);
@@ -526,8 +540,8 @@ export async function servePreview(req, res, { publicSite = false } = {}) {
   const path = localURL.pathname;
   if (path === '/') return redirect('/en', 302);
   if (path === '/opengraph-image.jpg' || path === '/twitter-image.jpg') return redirect(socialImagePath, 307);
-  if (path === '/home/hero.mp4' || path === '/__polani/hero/tara-farms-desktop.mp4') return redirect(heroDesktop, 307);
-  if (path === '/home/hero-m.webm' || path === '/__polani/hero/tara-farms-mobile.mp4') return redirect(heroMobile, 307);
+  if (path === '/home/hero.mp4' || /^\/__polani\/hero\/tara-farms-desktop(?:-v2)?\.mp4$/.test(path)) return redirect(heroDesktop, 307);
+  if (path === '/home/hero-m.webm' || /^\/__polani\/hero\/tara-farms-mobile(?:-v2)?\.mp4$/.test(path)) return redirect(heroMobile, 307);
   if (serbianPrefix.test(path) || legacyUnprefixedPage.test(path)) {
     const englishPath = '/en' + path.replace(serbianPrefix, '').replace(/\/$/, '');
     return redirect(englishPath);
@@ -635,9 +649,13 @@ export async function servePreview(req, res, { publicSite = false } = {}) {
     if (type.includes('text/html') && !publicPages.has(path) && publicSite) return res.writeHead(404).end();
     if (type.includes('text/html')) {
       res.setHeader('Content-Security-Policy', "form-action 'none'; connect-src 'self' blob: https://www.gstatic.com/draco/ https://raw.githack.com/pmndrs/drei-assets/; base-uri 'self'");
-      const html = (await response.text()).replace(
+      const html = (await response.text())
+        .replace(/<script>\(self\.__next_s=self\.__next_s\|\|\[\]\)\.push\(\[0,\{"children":"(?:[^"\\]|\\.)*?GTM-[A-Z0-9]+(?:[^"\\]|\\.)*","id":"gtm-script"\}\]\)<\/script>/gi, '')
+        .replace(/<link\b(?=[^>]*\bhref="https:\/\/js-eu1\.hs-scripts\.com\/148338609\.js")[^>]*>/gi, '')
+        .replace(/<noscript><iframe src="https:\/\/www\.googletagmanager\.com\/ns\.html\?id=GTM-[A-Z0-9]+"[^>]*><\/iframe><\/noscript>/gi, '')
+        .replace(
         '<video muted="" playsInline="" preload="none" class="block h-full w-full object-cover">',
-        '<video muted="" playsInline="" preload="none" poster="' + heroPoster + '" class="block h-full w-full object-cover">');
+        '<video muted="" playsInline="" preload="auto" poster="' + heroPoster + '" class="block h-full w-full object-cover">');
       const routed = path === explorerPath
         ? html.replace('<head>', '<head><script src="' + explorerRoutingScript + '"></script>')
         : html.replace('</head>', '<script src="' + explorerRoutingScript + '" defer></script></head>');
@@ -664,7 +682,7 @@ export async function servePreview(req, res, { publicSite = false } = {}) {
       const hero = ordered.replace('src:"/home/hero.mp4",mobileSrc:"/home/hero-m.webm"',
         'src:' + JSON.stringify(heroDesktop) + ',mobileSrc:' + JSON.stringify(heroMobile))
         .replace('muted:!0,playsInline:!0,preload:"none",onEnded:',
-          'muted:!0,playsInline:!0,preload:"none",poster:' + JSON.stringify(heroPoster) + ',onEnded:')
+          'muted:!0,playsInline:!0,preload:"auto",poster:' + JSON.stringify(heroPoster) + ',onEnded:')
         .replace(/(onEnded:\(\)=>\{let e=new [^{}]+\{type:"chars"\}\);[^}]+\}\),[^;]*?)\.timeline\(\)(?=\.to\(s\.current,\{opacity:1,duration:\.8)/,
           '$1.timeline().timeScale(2)');
       const about = hero.includes('"AboutInvestor.Projects"')
