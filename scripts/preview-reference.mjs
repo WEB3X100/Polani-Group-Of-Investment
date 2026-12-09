@@ -22,8 +22,8 @@ const port = Number(process.env.POLANI_PREVIEW_PORT || 4173);
 const environmentPrefix = '/__preview-environment/';
 const environmentPath = '/pmndrs/drei-assets/456060a26bbeb8fdf79326f224b6d99b8bcce736/hdri/';
 const heroHeading = 'Polani G Investments';
-const heroDesktop = '/__polani/hero/tara-farms-desktop.mp4';
-const heroMobile = '/__polani/hero/tara-farms-mobile.mp4';
+const heroDesktop = '/__polani/hero/tara-farms-desktop-v2.mp4';
+const heroMobile = '/__polani/hero/tara-farms-mobile-v2.mp4';
 const heroPoster = '/__polani/hero/tara-farms-first-frame.webp';
 const faviconPath = '/__polani/favicon.png';
 const locationArt = '/__polani/location-vision.webp';
@@ -526,8 +526,8 @@ export async function servePreview(req, res, { publicSite = false } = {}) {
   const path = localURL.pathname;
   if (path === '/') return redirect('/en', 302);
   if (path === '/opengraph-image.jpg' || path === '/twitter-image.jpg') return redirect(socialImagePath, 307);
-  if (path === '/home/hero.mp4') return redirect(heroDesktop, 307);
-  if (path === '/home/hero-m.webm') return redirect(heroMobile, 307);
+  if (path === '/home/hero.mp4' || path === '/__polani/hero/tara-farms-desktop.mp4') return redirect(heroDesktop, 307);
+  if (path === '/home/hero-m.webm' || path === '/__polani/hero/tara-farms-mobile.mp4') return redirect(heroMobile, 307);
   if (serbianPrefix.test(path) || legacyUnprefixedPage.test(path)) {
     const englishPath = '/en' + path.replace(serbianPrefix, '').replace(/\/$/, '');
     return redirect(englishPath);
@@ -664,7 +664,9 @@ export async function servePreview(req, res, { publicSite = false } = {}) {
       const hero = ordered.replace('src:"/home/hero.mp4",mobileSrc:"/home/hero-m.webm"',
         'src:' + JSON.stringify(heroDesktop) + ',mobileSrc:' + JSON.stringify(heroMobile))
         .replace('muted:!0,playsInline:!0,preload:"none",onEnded:',
-          'muted:!0,playsInline:!0,preload:"none",poster:' + JSON.stringify(heroPoster) + ',onEnded:');
+          'muted:!0,playsInline:!0,preload:"none",poster:' + JSON.stringify(heroPoster) + ',onEnded:')
+        .replace(/(onEnded:\(\)=>\{let e=new [^{}]+\{type:"chars"\}\);[^}]+\}\),[^;]*?)\.timeline\(\)(?=\.to\(s\.current,\{opacity:1,duration:\.8)/,
+          '$1.timeline().timeScale(2)');
       const about = hero.includes('"AboutInvestor.Projects"')
         ? hero.replaceAll('src:e.image,alt:e.name,fill:!0', 'src:e.image,alt:"",fill:!0')
         : hero;
