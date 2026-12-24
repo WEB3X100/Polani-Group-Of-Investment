@@ -1,5 +1,7 @@
 // Longitude, latitude. Point-address matches are preferred over street interpolation.
+import { flagshipProject } from '../flagship.mjs';
 export const projects = [
+  flagshipProject,
   {
     id: 'tara-farms', name: 'Tara Farms Plaza', address: '2513 N Powell Pkwy Ste 400, Anna, TX 75409', point: [-96.554741, 33.376251],
     photo: { src: './tara-farms-frontage.webp', alt: 'Tara Farms Plaza storefronts at dusk' },

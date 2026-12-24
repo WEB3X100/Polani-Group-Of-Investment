@@ -10,7 +10,7 @@ const faqItems = [
   ['How can I find a property’s location?', 'Use the interactive project map to view addresses, property information, and available photos.'],
   ['How can I confirm a project’s timeline?', 'Timing depends on each project. Contact our team for its current status and schedule.'],
   ['What types of properties are in the portfolio?', 'The portfolio spans neighborhood retail, residential properties, and land.'],
-  ['What is Tara Farms Plaza?', 'Tara Farms Plaza is a completed neighborhood retail center on North Powell Parkway in Anna, Texas.'],
+  ['What is Polani’s flagship development?', 'McLendon-Chisholm Retail Center is a planned 13,500-square-foot development at State Highway 205 and FM 550. Tara Farms Plaza is a separate completed retail center in Anna.'],
   ['Can I see a site plan?', 'The Tara Farms Plaza project page includes an illustrative site plan and aerial projection.'],
   ['How do I check a property’s availability?', 'Send the team an inquiry with the property name and your preferred timeline.'],
   ['How does the investment calculator work?', 'It illustrates how an investment could be allocated across phases. The examples are hypothetical.'],

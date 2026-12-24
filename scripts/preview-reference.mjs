@@ -8,13 +8,15 @@ import { pipeline } from 'node:stream/promises';
 import { renderDevelopmentCards } from '../assets/development-cards.mjs';
 import { pickerMarkup as projectPickerMarkup, taraMarkup as taraDetailMarkup, projectsHeroImage, projectsHeroMobileImage, projectsHeroCopy, taraStudioImage, taraStudioMobileImage } from '../assets/projects-page.mjs';
 import { aboutPath } from '../assets/about-content.mjs';
-import { mapPage, notFoundPage } from '../assets/public-pages.mjs';
+import { integrateFlagshipExplorer } from '../assets/flagship-explorer.mjs';
+import { flagshipPath } from '../assets/flagship.mjs';
+import { flagshipPage, mapPage, notFoundPage } from '../assets/public-pages.mjs';
 import { publicOrigin, socialImagePath, updateDocumentMetadata, updateFlightMetadata } from '../assets/site-metadata.mjs';
 import { aboutHtmlRewriter, replaceAboutFlightCopy } from '../assets/about-preview.mjs';
 
 import { replaceReleaseMarkup, replaceReleasePayload, updateReleaseCopy } from '../assets/release-copy.mjs';
 
-const publicPages = new Set(['/en','/en/3d','/en/residences','/en/residences/a-1-01','/en/contact','/en/about-the-investor','/en/faq','/en/privacy-policy']);
+const publicPages = new Set([flagshipPath,'/en','/en/3d','/en/residences','/en/residences/a-1-01','/en/contact','/en/about-the-investor','/en/faq','/en/privacy-policy']);
 const runtimeAsset = /^\/(?:_next\/static\/|_next\/image$|__preview-environment\/|(?:home|faq|about-the-investor|residences|single-appartment|contact|glb|fonts|icons|images|models|3d)\/)[^?]*$/;
 const rootAsset = /^\/[a-z0-9_-]+\.(?:webp|png|jpg|jpeg|svg|woff2|mp4|glb|hdr)$/i;
 
@@ -108,8 +110,8 @@ export const localFiles = new Map([
   ['/__polani/tara-farms-site-plan.webp', ['../assets/polani-tara-farms-site-plan.webp', 'image/webp']],
   [taraStudioImage, ['../assets/tara-farms-cutout.webp', 'image/webp']],
   [taraStudioMobileImage, ['../assets/tara-farms-cutout-mobile.webp', 'image/webp']],
-  [projectsHeroImage, ['../assets/projects-hero.webp', 'image/webp']],
-  [projectsHeroMobileImage, ['../assets/projects-hero-mobile.webp', 'image/webp']],
+  [projectsHeroImage, ['../assets/flagship/arrival.webp', 'image/webp']],
+  [projectsHeroMobileImage, ['../assets/flagship/arrival-mobile.webp', 'image/webp']],
   ['/__polani/site-footer.css', ['../assets/site-footer.css', 'text/css; charset=utf-8']],
   ['/__polani/site-typography.css', ['../assets/site-typography.css', 'text/css; charset=utf-8']],
   ['/__polani/footer-controls.js', ['../assets/footer-controls.js', 'text/javascript; charset=utf-8']],
@@ -127,6 +129,9 @@ export const localFiles = new Map([
   [installmentAerial, ['../assets/polani-installment-aerial-4k.webp', 'image/webp']],
   [installmentAerialMobile, ['../assets/polani-installment-aerial-1600.webp', 'image/webp']],
   [installmentAerialDesktop, ['../assets/polani-installment-aerial-2560.webp', 'image/webp']],
+  ['/__polani/flagship.mjs', ['../assets/flagship.mjs','text/javascript; charset=utf-8']],
+  ...['orientation.svg','arrival.webp','court.webp','plan.webp','center.glb','share.jpg'].map(name => [
+    '/__polani/flagship/' + name, ['../assets/flagship/' + name, name.endsWith('.svg') ? 'image/svg+xml' : name.endsWith('.glb') ? 'model/gltf-binary' : name.endsWith('.jpg') ? 'image/jpeg' : 'image/webp']]),
   [projectMapUrl, ['../assets/polani-map/index.html', 'text/html; charset=utf-8']],
   [projectMapUrl + 'map.css', ['../assets/polani-map/map.css', 'text/css; charset=utf-8']],
   [projectMapUrl + 'map.mjs', ['../assets/polani-map/map.mjs', 'text/javascript; charset=utf-8']],
@@ -599,11 +604,12 @@ export async function servePreview(req, res, { publicSite = false } = {}) {
   if (/^\/(?:en\/)?(?:enquiry|enquire|inquiry|submit-an-enquiry|submit-an-inquiry)\/?$/.test(path)) return redirect('/en/contact');
   if (path === '/en/projects' || path === '/projects') return redirect('/en/residences');
   if (path === '/about' || path === '/en/about' || path === '/en/about-us') return redirect('/en/about-the-investor');
+  if (path === flagshipPath) return res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' }).end(req.method === 'HEAD' ? '' : flagshipPage);
   if (path === explorerPath) {
     res.setHeader('Cache-Control', 'private, no-store');
     res.setHeader('Vary', 'User-Agent, Sec-CH-UA-Mobile');
-    if (localURL.searchParams.get('view') === 'map' || req.headers['sec-ch-ua-mobile'] === '?1'
-      || mobileUserAgent.test(req.headers['user-agent'] ?? '')) {
+    if (localURL.searchParams.get('view') === 'map' || localURL.searchParams.get('view') !== 'retail' && (req.headers['sec-ch-ua-mobile'] === '?1'
+      || mobileUserAgent.test(req.headers['user-agent'] ?? ''))) {
       // Next's Link navigation falls back to the document on a non-Flight response.
       return res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' })
         .end(req.method === 'HEAD' ? '' : mapPage);
@@ -617,6 +623,7 @@ export async function servePreview(req, res, { publicSite = false } = {}) {
   if (publicSite && !publicPages.has(path) && !runtimeAsset.test(path) && !rootAsset.test(path)
     && !localFiles.has(path)) return res.writeHead(404, { 'Content-Type': 'text/html; charset=utf-8' })
       .end(req.method === 'HEAD' ? '' : notFoundPage);
+  if (path === '/_next/image' && localURL.searchParams.get('url') === '/__polani/flagship/arrival.webp') return res.writeHead(307, { Location: '/__polani/flagship/arrival.webp' }).end();
   if (publicSite && path === '/_next/image') {
     const image = localURL.searchParams.get('url');
     if (!image || !/^\/(?!\/)/.test(image) || image.includes('\\') || !/\.(?:webp|png|jpe?g|svg|avif)$/i.test(image)) {
@@ -733,7 +740,7 @@ export async function servePreview(req, res, { publicSite = false } = {}) {
     } else if (type.includes('text/x-component')) {
       res.end(replaceFlightCopy(await response.text(), localURL.pathname));
     } else if (localURL.pathname.endsWith('.js') && type.includes('javascript') && !headers.has('range')) {
-      const updated = removeResidenceOptionsInScript(pairMobileScrollImagesInScript(await response.text()));
+      const updated = removeResidenceOptionsInScript(pairMobileScrollImagesInScript(integrateFlagshipExplorer(await response.text())));
       const script = updateDevelopmentsSectionInScript(removeRetiredHomeSectionsInScript(updateProjectMapInScript(updateLocationSectionInScript(updated))));
       const ordered = updateInstallmentSectionInScript(updateRootsSectionInScript(orderClosingHomeSectionsInScript(script)));
       const hero = optimizeHomepageMotion(ordered).replace('src:"/home/hero.mp4",mobileSrc:"/home/hero-m.webm"',

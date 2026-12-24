@@ -16,7 +16,7 @@
   };
   if (location.pathname === explore) {
     const url = new URL(location.href);
-    if (url.searchParams.get('view') !== 'map') location.replace(mapURL(url));
+    if (!['retail','map'].includes(url.searchParams.get('view'))) location.replace(mapURL(url));
     return;
   }
 
@@ -25,7 +25,7 @@
     const link = event.target instanceof Element && event.target.closest('a[href]');
     if (!link || link.target === '_blank') return;
     const url = new URL(link.href);
-    if (url.origin !== location.origin || url.pathname !== explore) return;
+    if (url.origin !== location.origin || url.pathname !== explore || url.searchParams.get('view') === 'retail') return;
     event.preventDefault();
     event.stopPropagation();
     location.assign(mapURL(url));

@@ -41,12 +41,16 @@ function updateSelection() {
   if (selected?.point) satellite.href = satelliteUrl(selected);
   else satellite.removeAttribute('href');
 
+  const detail = document.querySelector('.property-detail');
+  detail.hidden = !selected?.href;
+  if (selected?.href) detail.href = selected.href;
+  else detail.removeAttribute('href');
   const photo = selected?.photo;
   photoCard.hidden = !photo;
   if (photo) {
     photoImage.alt = photo.alt;
     photoImage.src = photo.src;
-    photoCaption.textContent = photo.retouched ? selected.name + ' · Retouched Street View' : selected.name;
+    photoCaption.textContent = photo.retouched ? selected.name + ' · Retouched Street View' : selected.href ? selected.name + ' · Illustrative rendering' : selected.name;
   } else {
     photoImage.removeAttribute('src');
     photoImage.alt = '';
@@ -248,4 +252,7 @@ async function startMap() {
   map.on('idle', updateBuilding);
 }
 
+const initialId = new URLSearchParams(location.search).get('selected');
+const initialProject = projects.find(project => project.id === initialId);
+if (initialProject) select(initialProject);
 startMap().catch(showMapUnavailable);

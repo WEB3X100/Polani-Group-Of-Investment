@@ -1,3 +1,4 @@
+import { flagshipPath, flagshipName, flagshipSummary } from './flagship.mjs';
 import { aboutDescription, aboutPath } from './about-content.mjs';
 
 export const publicOrigin = 'https://polani-group-of-investments.vercel.app';
@@ -6,8 +7,9 @@ export const socialImagePath = '/__polani/polani-group-share-v1.jpg';
 const companyName = 'Polani Group of Investments';
 const imageAlt = 'Tara Farms Plaza storefronts in Anna, Texas';
 const pages = new Map([
+  [flagshipPath, [flagshipName, flagshipSummary]],
   ['/en', ['', 'Explore Polani Group of Investments’ retail, residential and land developments across Dallas–Fort Worth and North Texas.']],
-  ['/en/3d', ['3D Explorer', 'Explore Polani properties across Dallas–Fort Worth with an interactive map, property addresses and satellite views.']],
+  ['/en/3d', ['3D Explorer', 'Explore the two planned retail buildings of McLendon-Chisholm Retail Center in 3D and locate Polani properties across North Texas.']],
   ['/en/residences', ['Projects', 'Explore our North Texas developments and build an illustrative investment scenario, one phase at a time.']],
   ['/en/residences/a-1-01', ['Tara Farms Plaza', 'Explore Tara Farms Plaza, a neighborhood retail center in Anna, Texas, with a site plan and illustrative aerial view.']],
   ['/en/contact', ['Contact', 'Contact Polani Group of Investments about projects, availability and real estate inquiries.']],
@@ -22,13 +24,13 @@ function metadata(path) {
   const [name, description] = page;
   const title = name ? name + ' | ' + companyName : companyName;
   const url = publicOrigin + path;
-  const image = publicOrigin + socialImagePath;
+  const image = publicOrigin + (path === flagshipPath ? "/__polani/flagship/share.jpg" : socialImagePath);
   const tags = {
     description, 'og:site_name': companyName, 'og:type': 'website', 'og:locale': 'en_US',
     'og:title': title, 'og:description': description, 'og:url': url, 'og:image': image,
-    'og:image:type': 'image/jpeg', 'og:image:width': '1200', 'og:image:height': '630', 'og:image:alt': imageAlt,
+    'og:image:type': 'image/jpeg', 'og:image:width': '1200', 'og:image:height': '630', 'og:image:alt': path === flagshipPath ? 'Illustrative aerial of McLendon-Chisholm Retail Center' : imageAlt,
     'twitter:card': 'summary_large_image', 'twitter:title': title, 'twitter:description': description,
-    'twitter:image': image, 'twitter:image:alt': imageAlt,
+    'twitter:image': image, 'twitter:image:alt': path === flagshipPath ? 'Illustrative aerial of McLendon-Chisholm Retail Center' : imageAlt,
   };
   return { title, url, tags };
 }

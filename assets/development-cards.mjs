@@ -34,7 +34,7 @@ function renderCard(project, href) {
   return '<li class="polani-property-card"><div class="polani-card-rotor">'
     + '<div class="polani-card-face polani-card-front">'
     + '<div class="polani-card-media">' + media + '<span class="polani-card-badge">' + icon('pin') + escapeHtml(city) + ', TX</span></div>'
-    + '<div class="polani-card-overview"><span class="polani-card-type">' + icon('building') + 'Polani Portfolio</span>'
+    + '<div class="polani-card-overview"><span class="polani-card-type">' + icon('building') + (project.href ? 'Flagship development' : 'Polani Portfolio') + '</span>'
     + '<h3>' + name + '</h3><p class="polani-card-address">' + icon('pin') + address + '</p></div>'
     + '<button type="button" class="polani-card-flip" aria-expanded="false" aria-controls="' + detailsId + '" aria-label="Show details for ' + name + '">'
     + '<span>View details</span>' + icon('arrow') + '</button></div>'
@@ -47,5 +47,5 @@ function renderCard(project, href) {
 }
 
 export function renderDevelopmentCards(href) {
-  return projects.map((project) => renderCard(project, href)).join('');
+  return projects.map((project) => renderCard(project, project.href ?? href)).join('');
 }

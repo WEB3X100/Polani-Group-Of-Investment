@@ -1,3 +1,4 @@
+import { flagshipDetail, flagshipPath } from './flagship.mjs';
 import { contactPath, pickerMarkup, projectEmail, projectsHeroMarkup, projectsPath, taraMarkup, taraPath } from './projects-page.mjs';
 import { pageMetadataMarkup } from './site-metadata.mjs';
 
@@ -82,6 +83,8 @@ export const projectsPage = page({
   main: `<main id="page-content"><section class="projects-hero">${projectsHeroMarkup}</section><section id="Picker" class="polani-project-picker" aria-label="Projects and investment calculator">${pickerMarkup}</section></main>`,
 });
 
+export const flagshipPage = page({ path: flagshipPath, main: flagshipDetail });
+
 export const taraPage = page({
   path: taraPath,
   main: '<main id="page-content"><section class="tara-detail">' + taraMarkup + '</section></main>',
@@ -105,7 +108,7 @@ export function renderContactPage(contactForm) {
 
 export const mapPage = page({
   path: '/en/3d',
-  main: '<main class="public-map" id="page-content"><h1 class="heading-1">3D Explorer</h1><p>Explore Polani properties across Dallas–Fort Worth. Select a property by name or choose a pin to view its address, available photos and a Google Satellite link.</p><iframe src="/__polani/map/" title="Interactive Dallas–Fort Worth project map"></iframe></main>',
+  main: '<main class="public-map" id="page-content"><h1 class="heading-1">3D Explorer</h1><p>Explore Polani properties across Dallas–Fort Worth. Select a property by name or choose a pin to view its address, available photos and a Google Satellite link.</p><a class="public-text-link" href="/en/3d?view=retail">Explore McLendon-Chisholm in 3D →</a><iframe src="/__polani/map/?selected=mclendon-chisholm" title="Interactive Dallas–Fort Worth project map"></iframe></main>',
 });
 
 export const privacyPage = page({

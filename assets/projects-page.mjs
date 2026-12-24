@@ -1,3 +1,4 @@
+import { flagshipCard } from './flagship.mjs';
 import { milestones, example, dollars, compactDollars, calculateScenario } from './project-investment.mjs';
 
 export const projectsPath = '/en/residences';
@@ -9,8 +10,8 @@ export const projectsHeroMobileImage = '/__polani/projects-hero-mobile.webp';
 export const taraStudioImage = '/__polani/tara-farms-cutout.webp';
 export const taraStudioMobileImage = '/__polani/tara-farms-cutout-mobile.webp';
 export const taraDescription = 'Tara Farms Plaza is a neighborhood retail center on North Powell Parkway in Anna, Texas. Its brick storefronts face a shared parking court and house a mix of shops, local services, and a fitness club.';
-export const projectsDescription = 'Explore Polani’s North Texas developments, beginning with Tara Farms Plaza. Find project details and model an investment across development phases.';
-export const projectsHeroCopy = 'Explore our North Texas developments and build an illustrative investment scenario, one phase at a time.';
+export const projectsDescription = 'Explore Polani’s North Texas developments, led by the McLendon-Chisholm Retail Center. Find project details and model an investment across development phases.';
+export const projectsHeroCopy = 'Explore our flagship McLendon-Chisholm Retail Center and the North Texas portfolio. Model an illustrative investment by phase.';
 
 const arrow = '<svg width="22" height="16" viewBox="0 0 24 16" fill="none" stroke="currentColor" aria-hidden="true"><path d="M2 8h19m-4-4 4 4-4 4"/></svg>';
 const options = milestones.map(({ id, label }) => '<option value="' + id + '">' + label.replaceAll('&', '&amp;') + '</option>').join('');
@@ -32,7 +33,7 @@ const calculator = `
   <div class="phase-panel" data-phase-calculator>
     <div class="phase-filter-row">
       <label>Filter projects by phase<select name="project-phase"><option value="all">All phases</option>${options}<option value="completed">Completed</option></select></label>
-      <span data-output="count" role="status">1 project</span>
+      <span data-output="count" role="status">2 projects</span>
     </div>
     <h2 class="heading-2">Phase investment calculator</h2>
     <p class="phase-intro">Illustrative scenario in USD</p>
@@ -61,6 +62,7 @@ export const pickerMarkup = `
   <div class="polani-project-picker-layout">
     ${calculator}
     <div class="polani-project-results">
+      ${flagshipCard}
       <a class="residenceCard polani-plaza-card" href="${taraPath}" data-project-phase="completed">
         <div class="polani-plaza-card-media"><img src="/__polani/tara-farms-site-plan.webp" alt="Illustrative overhead site plan of Tara Farms Plaza and its parking court" width="800" height="800" loading="lazy" decoding="async"></div>
         <h3 class="heading-2">Tara Farms Plaza</h3>
@@ -68,7 +70,7 @@ export const pickerMarkup = `
         <dl class="plaza-card-facts"><div><dt>Project status</dt><dd>Completed</dd></div><div><dt>Property type</dt><dd>Neighborhood retail</dd></div></dl>
         <span class="polani-plaza-card-more">See more ${arrow}</span>
       </a>
-      <p class="phase-empty" data-project-empty hidden>No listed projects are in this phase. Choose All phases to see Tara Farms Plaza.</p>
+      <p class="phase-empty" data-project-empty hidden>No listed projects are in this phase. Choose All phases to see the projects.</p>
     </div>
   </div>`;
 

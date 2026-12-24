@@ -2,7 +2,7 @@ import { projects } from './polani-map/projects.mjs';
 import { aboutDescription, aboutIntro } from './about-content.mjs';
 
 const featuredProperties = [
-  ['tara-farms', 1, ['Tara Farms Plaza is a completed neighborhood retail center on North Powell Parkway in Anna. Its brick storefronts house a mix of local shops, services, and a fitness club.']],
+  ['mclendon-chisholm', 1, ['Our flagship development at SH 205 and FM 550 is planned around two retail shells and a shared parking court. This image is an illustrative rendering.']],
   ['mclain', 6, ['McLain Drive is a residential property in Sherman. The brick home, front lawn, and street frontage are part of an established residential block.']],
   ['mesquite', 2, ['Mesquite Retail sits on Gus Thomasson Road. The property represents the commercial side of our portfolio in eastern Dallas County.', 'The site’s roadside frontage and pedestrian access help shape how customers reach the storefronts.']],
   ['jefferson', 4, ['Our Jefferson Street property is a duplex in Van Alstyne. The brick homes have separate entries and garages facing a shared drive.', 'It is one of the residential properties that extends our work into smaller North Texas communities.']],
@@ -21,7 +21,7 @@ const englishAbout = {
     projects: featuredProperties.map(([id, slide, descriptions]) => ({
       name: projects.find((project) => project.id === id).name,
       location: 'NORTH TEXAS',
-      image: '/about-the-investor/slide' + slide + '.webp',
+      image: id === 'mclendon-chisholm' ? '/__polani/flagship/arrival.webp' : '/about-the-investor/slide' + slide + '.webp',
       descriptions,
     })),
   },
@@ -37,6 +37,8 @@ const aboutRecord = () => /"AboutInvestor":(\{[^\r\n]*?\}),"RetailSpaces":/g;
 export function replaceAboutFlightCopy(payload) {
   return payload.replace(aboutRecord(), () => '"AboutInvestor":' + JSON.stringify(englishAbout) + ',"RetailSpaces":')
     .replace(/Learn about Perose Property Group[^"<]+/g, aboutDescription)
+    .replaceAll('/about-the-investor/slide1.webp', '/__polani/flagship/arrival.webp')
+    .replaceAll('%2Fabout-the-investor%2Fslide1.webp', '%2F__polani%2Fflagship%2Farrival.webp')
     .replace(/Disclaimer: Upon completion of the project[^"<]*?Republic of Serbia\./g, 'Project renderings are illustrative. Contact our team for property details.')
     .replaceAll('Perose Property Group', 'Polani Group of Investments');
 }
@@ -71,5 +73,7 @@ export function aboutHtmlRewriter(payload) {
     .replace(/<main\b[^>]*>[\s\S]*?<\/main>/, (main) => main.replace(pattern, (text) => replacements.get(text))
       .replace(/<img\b(?=[^>]*(?:\/|%2F)about-the-investor(?:\/|%2F)slide\d+\.webp)[^>]*>/gi,
         (image) => image.replace(/\balt="[^"]*"/, 'alt=""')))
+    .replaceAll('/about-the-investor/slide1.webp', '/__polani/flagship/arrival.webp')
+    .replaceAll('%2Fabout-the-investor%2Fslide1.webp', '%2F__polani%2Fflagship%2Farrival.webp')
     .replace(/Disclaimer: Upon completion of the project[^"<]*?Republic of Serbia\./g, 'Project renderings are illustrative. Contact our team for property details.');
 }
