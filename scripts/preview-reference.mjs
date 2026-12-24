@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { createServer } from 'node:http';
 import { pathToFileURL } from 'node:url';
 import { createReadStream } from 'node:fs';
@@ -259,18 +260,15 @@ function replaceProjectPicker(html) {
 }
 
 function replaceTaraDetail(html) {
-  return html.replace(/<main><section id="Hero"[^>]*>[\s\S]*?(?=<\/main>)/,
-    () => '<main><section id="Hero" class="tara-detail">' + taraDetailMarkup + '</section>');
+  return html.replace(/<section id="Hero"[^>]*>[\s\S]*?(?=<\/main>)/,
+    () => '<section id="Hero" class="tara-detail">' + taraDetailMarkup + '</section>');
 }
 
 function updateTaraDetailInScript(script) {
   if (!script.includes('"SingleResidence.Hero"')) return script;
-  const original = 'function({residence:e,slug:h}){let v=';
-  const detail = [
-    'function({residence:e,slug:h}){if(h==="a-1-01")return(0,a.jsx)("section",{id:"Hero",className:"tara-detail",',
-    'dangerouslySetInnerHTML:{__html:' + JSON.stringify(taraDetailMarkup) + '}});let v=',
-  ].join('');
-  return script.replace(original, () => detail);
+  return script.replace(/function\(\{residence:\w+,slug:(\w+)\}\)\{(?=let \w+=\(0,\w+\.f\)\("SingleResidence\.Hero"\))/,
+    (opening, slug) => opening + 'if(' + slug + '==="a-1-01")return(0,a.jsx)("section",{id:"Hero",className:"tara-detail",dangerouslySetInnerHTML:{__html:'
+      + JSON.stringify(taraDetailMarkup) + '}});');
 }
 
 function updateProjectPickerInScript(script) {
@@ -281,7 +279,7 @@ function updateProjectPickerInScript(script) {
     'p?.current?p.current.scrollTo(e,{immediate:!0,force:!0}):e.scrollIntoView({behavior:"instant"})},250);',
     'return()=>clearTimeout(e)},[p]);',
   ].join('');
-  return script.replace(/function\(\)\{let e,p=\(0,i\.x\)\(\),g=\(0,i\.j\)\(\),f=\(0,x\.f\)\("FiltersResidence"\)[\s\S]*?(?=\}\]\)\},37410,e=>)/,
+  return script.replace(/function\((?:\{page:\w+=1\})?\)\{let [^;{}]*?\("FiltersResidence"\)[\s\S]*?(?=\}\]\)\},37410,e=>)/,
     () => 'function(){let p=(0,i.x)();' + scrollToBlueprints
       + 'return(0,s.jsx)("section",{id:"Picker",className:"polani-project-picker",dangerouslySetInnerHTML:{__html:'
       + JSON.stringify(projectPickerMarkup) + '}})');
@@ -356,10 +354,8 @@ function updateSharedFooterInScript(script) {
     .replace('(0,t.jsx)("div",{className:"scroller pointer-events-none absolute h-full w-full"}),', '')
     .replace(/,\(0,t\.jsxs\)\("div",\{className:"pointer-events-none -mt-200[^"]*"[\s\S]*?(?=,\(0,t\.jsx\)\("div",\{className:"absolute bottom-15 left-0 z-10 w-full max-md:bottom-10")/, '')
     .replace('className:"absolute bottom-15 left-0 z-10 w-full max-md:bottom-10"', 'className:"polani-footer-signoff"')
-    .replace(/O=\[\{href:"https:\/\/www\.instagram\.com\/belgradearbor\/",label:"Instagram"\},\{href:"https:\/\/www\.linkedin\.com\/company\/belgrade-arbor",label:"Linkedin"\},\{href:"https:\/\/www\.facebook\.com\/belgradearbor\/",label:"Facebook"\}\]/,
-      'O=["Instagram","Linkedin","Facebook"]')
     .replace('(0,t.jsx)("a",{target:"_blank",rel:"noopener noreferrer",className:"hover:text-green text-golden paragraph font-normal transition",href:e.href,children:e.label})',
-      '(0,t.jsx)("span",{className:"text-golden paragraph font-normal",children:e})');
+      '(0,t.jsx)("span",{className:"text-golden paragraph font-normal",children:e.label})');
 }
 
 function updateRootsMessages(text) {
@@ -507,15 +503,14 @@ function stripReferenceTracking(payload) {
   const iframe = tagFrame.exec(payload);
   if (iframe) {
     payload = payload.replace(tagFrame, '$1$2:null');
-    payload = payload.replace('["$","noscript",null,{"children":"$' + iframe[2] + '"}],', '');
+    payload = payload.replace('["$","noscript",null,{"children":"$' + iframe[2] + '"}],', '["$","noscript",null,{}],');
   }
   return payload
-    .replace(/\["\$","\$L[\da-f]+",null,\{"id":"gtm-script","strategy":"beforeInteractive","dangerouslySetInnerHTML":\{"__html":"(?:[^"\\]|\\.)*?GTM-[A-Z0-9]+(?:[^"\\]|\\.)*"\}\}\],/gi, '')
+    .replace(/\["\$","\$L[\da-f]+",null,\{"id":"gtm-script","strategy":"(?:beforeInteractive|afterInteractive)","dangerouslySetInnerHTML":\{"__html":"(?:[^"\\]|\\.)*?GTM-[A-Z0-9]+(?:[^"\\]|\\.)*"\}\}\],/gi, '')
     .replace(/\["\$","\$L[\da-f]+",null,\{"id":"hs-script-loader","strategy":"afterInteractive","src":"https:\/\/js-eu1\.hs-scripts\.com\/148338609\.js"\}\],/gi, '');
 }
 
 function replaceFlightCopy(payload, pathname) {
-  payload = stripReferenceTracking(payload);
   // Flight text records use UTF-8 byte lengths, including when the next record
   // starts immediately after the text. Recalculate lengths when copy changes.
   const bytes = Buffer.from(payload);
@@ -524,6 +519,7 @@ function replaceFlightCopy(payload, pathname) {
   const adjacentRecord = /()([0-9a-f]+):T([0-9a-f]+),/y;
   const output = [];
   const rewrite = (text) => {
+    text = stripReferenceTracking(text).replaceAll(reference.origin + '/', '/');
     if (pathname.replace(/\/$/, '') === aboutPath) text = replaceAboutFlightCopy(text);
     const updated = renameProjectsMessages(updateRootsMessages(replaceSiteCopy(removeSerbianMetadata(rebrandRouteMetadata(text)))));
     return updateFlightMetadata(replaceRouteCopy(replaceReleasePayload(updated), pathname), pathname);
@@ -547,25 +543,25 @@ function replaceFlightCopy(payload, pathname) {
   return output.join('');
 }
 
-function replaceHtmlCopy(html, pathname) {
+function replaceHtmlCopy(html, pathname, rewriteMarkup) {
   // Assemble inline Flight chunks before rewriting because a text record can
   // span multiple script tags. The surrounding HTML and scripts stay in place.
   const inlineFlight = /self\.__next_f\.push\(\[1,("(?:[^"\\]|\\.)*")\]\)/g;
-  const parts = [];
-  let offset = 0;
   const chunks = [...html.matchAll(inlineFlight)];
   const payload = chunks.map((chunk) => JSON.parse(chunk[1])).join('');
   const flight = replaceFlightCopy(payload, pathname);
   const aboutCopy = pathname.replace(/\/$/, '') === aboutPath ? aboutHtmlRewriter(payload) : (text) => text;
-  const rewrite = (text) => replaceRouteCopy(replaceSiteCopy(aboutCopy(replaceReleaseMarkup(text, payload, pathname))), pathname);
-  for (const [index, chunk] of chunks.entries()) {
-    parts.push(rewrite(html.slice(offset, chunk.index)));
-    const value = index === 0 ? flight : '';
-    parts.push('self.__next_f.push([1,' + JSON.stringify(value).replaceAll('<', '\\u003c') + '])');
-    offset = chunk.index + chunk[0].length;
-  }
-  parts.push(rewrite(html.slice(offset)));
-  return parts.join('');
+  // Isolate the original wire bytes before *any* HTML substitutions. A metadata
+  // URL inside an inline script may also match a plain HTML replacement.
+  const placeholder = '/*polani-flight:' + randomUUID() + '*/';
+  const markup = rewriteMarkup(html.replace(inlineFlight, () => placeholder));
+  const branded = replaceRouteCopy(replaceSiteCopy(aboutCopy(replaceReleaseMarkup(markup, payload, pathname))), pathname);
+  let emitted = false;
+  return updateDocumentMetadata(branded, pathname).replaceAll(placeholder, () => {
+    const value = emitted ? '' : flight;
+    emitted = true;
+    return 'self.__next_f.push([1,' + JSON.stringify(value).replaceAll('<', '\\u003c') + '])';
+  });
 }
 
 export async function servePreview(req, res, { publicSite = false } = {}) {
@@ -582,6 +578,14 @@ export async function servePreview(req, res, { publicSite = false } = {}) {
   const redirect = (path, status = 308) => res.writeHead(status, { Location: path + localURL.search }).end();
   const path = localURL.pathname;
   if (path === '/') return redirect('/en', 302);
+  // Serve the approved homepage with its matching immutable animation bundles.
+  // A document response also makes Next reload across upstream build versions.
+  if (path === '/en') {
+    res.setHeader('Content-Type', 'text/html; charset=utf-8');
+    res.setHeader('Content-Security-Policy', "form-action 'none'; connect-src 'self' blob: https://www.gstatic.com/draco/ https://raw.githack.com/pmndrs/drei-assets/; base-uri 'self'");
+    if (req.method === 'HEAD') return res.end();
+    return pipeline(createReadStream(new URL('../assets/homepage.html', import.meta.url)), res);
+  }
   if (path === '/opengraph-image.jpg' || path === '/twitter-image.jpg') return redirect(socialImagePath, 307);
   if (path === '/home/hero.mp4' || /^\/__polani\/hero\/tara-farms-desktop(?:-v2)?\.mp4$/.test(path)) return redirect(heroDesktop, 307);
   if (path === '/home/hero-m.webm' || /^\/__polani\/hero\/tara-farms-mobile(?:-v2)?\.mp4$/.test(path)) return redirect(heroMobile, 307);
@@ -700,29 +704,32 @@ export async function servePreview(req, res, { publicSite = false } = {}) {
     if (type.includes('text/html') && !publicPages.has(path) && publicSite) return res.writeHead(404).end();
     if (type.includes('text/html')) {
       res.setHeader('Content-Security-Policy', "form-action 'none'; connect-src 'self' blob: https://www.gstatic.com/draco/ https://raw.githack.com/pmndrs/drei-assets/; base-uri 'self'");
-      const html = (await response.text())
-        .replace(/<script>\(self\.__next_s=self\.__next_s\|\|\[\]\)\.push\(\[0,\{"children":"(?:[^"\\]|\\.)*?GTM-[A-Z0-9]+(?:[^"\\]|\\.)*","id":"gtm-script"\}\]\)<\/script>/gi, '')
-        .replace(/<link\b(?=[^>]*\bhref="https:\/\/js-eu1\.hs-scripts\.com\/148338609\.js")[^>]*>/gi, '')
-        .replace(/<noscript><iframe src="https:\/\/www\.googletagmanager\.com\/ns\.html\?id=GTM-[A-Z0-9]+"[^>]*><\/iframe><\/noscript>/gi, '')
-        .replace('<video muted="" playsInline="" preload="none" class="block h-full w-full object-cover"></video>',
-          heroVideoMarkup + (path === '/en' ? heroVideoBootstrap : ''));
-      const routed = path === explorerPath
-        ? html.replace('<head>', '<head><script src="' + explorerRoutingScript + '"></script>')
-        : html.replace('</head>', '<script src="' + explorerRoutingScript + '" defer></script></head>');
-      const themedHtml = removeSerbianMetadata(rebrandRouteMetadata(routed)).replaceAll(`${reference.origin}/`, '/')
-        .replace(`class="${originalHeroClass}">Belgrade Arbor</h1>`, `class="${originalHeroClass}">${heroHeading}</h1>`)
-        .replace('</head>', '<link rel="stylesheet" href="/__polani/theme.css">'
-          + '<link rel="stylesheet" href="/__polani/development-cards.css"><script src="/__polani/development-card-controls.js" defer></script>'
-          + '<link rel="stylesheet" href="/__polani/projects.css"><link rel="stylesheet" href="/__polani/site-typography.css"><link rel="stylesheet" href="/__polani/site-footer.css">'
-          + '<script src="/__polani/preview-inquiry.js" defer></script><script type="module" src="/__polani/project-investment.mjs"></script></head>');
-      const updated = updateLocationSection(removeResidenceOptions(pairMobileScrollImages(themedHtml)));
-      const sections = updateDevelopmentsSection(removeRetiredHomeSections(updateProjectMap(updated)));
-      const home = updateInstallmentSection(updateRootsSection(orderClosingHomeSections(sections)));
-      const page = taraDetailRoute.test(localURL.pathname) ? replaceTaraDetail(home) : home;
-      const branded = renameProjectsMarkup(updateSharedFooter(replaceProjectPicker(page)))
-        .replace(/<a class="(relative z-10|flex-1 max-md:hidden)" href="\/en">/g,
-          '<a class="$1" href="/en" aria-label="Polani Group of Investments home">');
-      res.end(updateDocumentMetadata(replaceHtmlCopy(branded, path), path));
+      const document = replaceHtmlCopy(await response.text(), path, (rawMarkup) => {
+        const html = rawMarkup
+          .replace(/<script>\(self\.__next_s=self\.__next_s\|\|\[\]\)\.push\(\[0,\{"children":"(?:[^"\\]|\\.)*?GTM-[A-Z0-9]+(?:[^"\\]|\\.)*","id":"gtm-script"\}\]\)<\/script>/gi, '')
+          .replace(/<link\b(?=[^>]*\bhref="https:\/\/js-eu1\.hs-scripts\.com\/148338609\.js")[^>]*>/gi, '')
+          .replace(/<noscript><iframe src="https:\/\/www\.googletagmanager\.com\/ns\.html\?id=GTM-[A-Z0-9]+"[^>]*><\/iframe><\/noscript>/gi, '<noscript></noscript>')
+          .replace('<video muted="" playsInline="" preload="none" class="block h-full w-full object-cover"></video>',
+            heroVideoMarkup + (path === '/en' ? heroVideoBootstrap : ''));
+        const routed = path === explorerPath
+          ? html.replace('<head>', '<head><script src="' + explorerRoutingScript + '"></script>')
+          : html.replace('</head>', '<script src="' + explorerRoutingScript + '" defer></script></head>');
+        const themedHtml = removeSerbianMetadata(rebrandRouteMetadata(routed)).replaceAll(`${reference.origin}/`, '/')
+          .replace(`class="${originalHeroClass}">Belgrade Arbor</h1>`, `class="${originalHeroClass}">${heroHeading}</h1>`)
+          .replace('</head>', '<link rel="stylesheet" href="/__polani/theme.css">'
+            + '<link rel="stylesheet" href="/__polani/development-cards.css"><script src="/__polani/development-card-controls.js" defer></script>'
+            + '<link rel="stylesheet" href="/__polani/projects.css"><link rel="stylesheet" href="/__polani/site-typography.css"><link rel="stylesheet" href="/__polani/site-footer.css">'
+            + '<script src="/__polani/preview-inquiry.js" defer></script><script type="module" src="/__polani/project-investment.mjs"></script></head>');
+        const updated = updateLocationSection(removeResidenceOptions(pairMobileScrollImages(themedHtml)));
+        const sections = updateDevelopmentsSection(removeRetiredHomeSections(updateProjectMap(updated)));
+        const home = updateInstallmentSection(updateRootsSection(orderClosingHomeSections(sections)));
+        const page = taraDetailRoute.test(localURL.pathname) ? replaceTaraDetail(home) : home;
+        const branded = renameProjectsMarkup(updateSharedFooter(replaceProjectPicker(page)))
+          .replace(/<a class="(relative z-10|flex-1 max-md:hidden)" href="\/en">/g,
+            '<a class="$1" href="/en" aria-label="Polani Group of Investments home">');
+        return branded;
+      });
+      res.end(document);
     } else if (type.includes('text/x-component')) {
       res.end(replaceFlightCopy(await response.text(), localURL.pathname));
     } else if (localURL.pathname.endsWith('.js') && type.includes('javascript') && !headers.has('range')) {

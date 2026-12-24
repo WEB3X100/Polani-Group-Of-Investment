@@ -41,6 +41,12 @@ function privacyHtml() {
 export function replaceReleaseMarkup(html, payload, path) {
   if (path === '/en/faq') {
     const original = faqPattern().exec(payload);
+    let answerIndex = 0;
+    html = html.replace(/(<div class="paragraph text-golden max-w-4xl space-y-4 pb-8">)[\s\S]*?<\/div>/g,
+      (match, opening) => {
+        const item = faqItems[answerIndex++];
+        return item ? opening + '<p><span>' + item.answer + '</span></p></div>' : match;
+      });
     if (original) JSON.parse(original[3]).forEach(({ question }, i) => {
       html = html.replaceAll(question.replaceAll('&', '&amp;').replaceAll("'", '&#x27;'), faqItems[i].question);
     });
