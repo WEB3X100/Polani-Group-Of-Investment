@@ -1,4 +1,4 @@
-import { flagshipCard } from './flagship.mjs';
+import { flagshipCard, projectArrow as arrow } from './flagship.mjs';
 import { milestones, example, dollars, compactDollars, calculateScenario } from './project-investment.mjs';
 
 export const projectsPath = '/en/residences';
@@ -13,7 +13,7 @@ export const taraDescription = 'Tara Farms Plaza is a neighborhood retail center
 export const projectsDescription = 'Explore Polani’s North Texas developments, led by the McLendon-Chisholm Retail Center. Find project details and model an investment across development phases.';
 export const projectsHeroCopy = 'Explore our flagship McLendon-Chisholm Retail Center and the North Texas portfolio. Model an illustrative investment by phase.';
 
-const arrow = '<svg width="22" height="16" viewBox="0 0 24 16" fill="none" stroke="currentColor" aria-hidden="true"><path d="M2 8h19m-4-4 4 4-4 4"/></svg>';
+
 const options = milestones.map(({ id, label }) => '<option value="' + id + '">' + label.replaceAll('&', '&amp;') + '</option>').join('');
 const defaultScenario = calculateScenario('structure', 50, example.commitment, example.returnRate);
 const initialValues = ['funded', 'remaining', 'profit', 'distribution'];

@@ -56,34 +56,41 @@ def box(name, material,x,z,w,d,b,h):
 def oval(name,material,x,z,rx,rz,b,h):
     solid(name,material,[(x+rx*math.cos(i*math.pi/8),z+rz*math.sin(i*math.pi/8)) for i in range(16)],b,b+h)
 
-solid("Parcel","grass",[(-129,-68),(119,-68),(119,140),(-66,140),(-129,40)],-.6,-.15)
-solid("Court","asphalt",[(-124,-63),(112,-63),(112,133),(-62,133),(-124,39)],-.15,0)
-# The two-shell plan shows the small angled building beside the long bar.
-for name,x,w,d,bays in [("Building_1",-47,150,73.33,8),("Building_2",-101,43,62,2)]:
+# Register deck page 5 to plan feet using the 174.12-foot frontage (435 image pixels).
+# Page 3 confirms the parcel is on the south side of SH 205 beside FM 550.
+def plan_xy(px, py):
+    return ((px-550)*.4, (478-py)*.4+10)
+def trace(points):
+    return [plan_xy(px,py) for px,py in points]
+solid("Parcel","grass",trace([(69,689),(965,689),(965,130),(398,180),(100,564)]),-.60,-.15)
+solid("Court","asphalt",trace([(180,664),(960,665),(960,199),(415,208),(222,457)]),-.15,0)
+for name,x,w,d,bays in [("Building_1",-82.4,174.12,63.47,8),("Building_2",-133.6,39.59,63.47,2)]:
     front=10
-    left=x+12 if name=="Building_2" else x
-    plan=[(x,front-d),(x+w,front-d),(x+w,front),(left,front),(x,front-14)] if left!=x else [(x,front-d),(x+w,front-d),(x+w,front),(x,front)]
+    left=x
+    plan=[(x,front-d),(x+w,front-d),(x+w,front),(x+20,front),(x,front-12)] if name=="Building_2" else [(x,front-d),(x+w,front-d),(x+w,front),(x,front)]
     solid(name,"wall",plan,0,17)
     solid(name,"cornice",plan,17,17.8)
     solid(name,"roof",plan,17.8,18)
+    if name=="Building_2": left=x+20
     width=(x+w-left)/bays
     box(name,"curb",left-1,front+.2,x+w-left+2,7.15,0,.35)
     for i in range(bays):
+        bay=f"{name}_Frontage_{i+1}"
         start=left+i*width
         kind=i%3
         height=(17.4,19.4,20.2)[kind]
-        box(name,"wall",start,front-1.5,width,1.6,0,height)
-        panel(name,("elevation_a","elevation_b","elevation_c")[kind],start,front+.14,width,height)
-        box(name,"cornice",start-.12,front-.95,width+.24,1.45,height,.24)
-        box(name,"stone",start,front-.25,.62,.94,0,height-.25)
-        box(name,"stone",start-.12,front-.2,.90,1.12,0,1.55)
+        box(bay,"wall",start,front-1.5,width,1.6,0,height)
+        panel(bay,("elevation_a","elevation_b","elevation_c")[kind],start,front+.14,width,height)
+        box(bay,"cornice",start-.12,front-.95,width+.24,1.45,height,.24)
+        box(bay,"stone",start,front-.25,.62,.94,0,height-.25)
+        box(bay,"stone",start-.12,front-.2,.90,1.12,0,1.55)
         # Bronze storefront hoods with projected fascia and two hanging rods.
-        box(name,"metal",start+.8,front+.19,width-1.65,3.18,10.1,.36)
-        box(name,"frame",start+.72,front+3.12,width-1.48,.35,9.76,.58)
+        box(bay,"metal",start+.8,front+.19,width-1.65,3.18,10.1,.36)
+        box(bay,"frame",start+.72,front+3.12,width-1.48,.35,9.76,.58)
         for anchor in [.19,.81]:
             px=start+width*anchor
-            solid(name,"metal",[(px,front+.22),(px+.09,front+.22),(px+.09,front+3.15),(px,front+3.15)],10.47,10.53)
-            box(name,"metal",px,front+.26,.13,.2,10.43,1.35)
+            solid(bay,"metal",[(px,front+.22),(px+.09,front+.22),(px+.09,front+3.15),(px,front+3.15)],10.47,10.53)
+            box(bay,"metal",px,front+.26,.13,.2,10.43,1.35)
     for side in [x,x+w-.17]:
         box(name,"stone",side,front-d,.2,d,1.0,.45)
         box(name,"cornice",side,front-d,.22,d,15.8,.28)
@@ -97,10 +104,15 @@ for name,x,w,d,bays in [("Building_1",-47,150,73.33,8),("Building_2",-101,43,62,
         for j in range(5):
             box(name,"frame",px+.35+j*.72,front-d*.60+.2,.26,2.5,19.55,.05)
 # Three double/single-loaded parking runs with a shared circulation aisle.
-for count,x,z in [(16,-48,18),(18,-70,56),(18,-70,74),(14,-33,113)]:
+for count,x,z in [(14,-43,18),(15,-39,59),(15,-39,77)]:
     for i in range(count+1):
         box("Parking","stripe",x+i*8.4,z,.32,16,.015,.035)
-for x,z in [(-75,67),(86,67),(-40,122),(94,122),(-110,25)]:
+for count,x,z in [(8,97,-52),(10,147,-16)]:
+    for i in range(count+1):
+        box("Parking","stripe",x,z+i*8.4,16,.32,.015,.035)
+for i in range(5):
+    box("Parking","stripe",-95+i*8.4,18,.32,16,.015,.035)
+for x,z in [(-43,76),(90,76),(-117,37),(-46,33),(92,27)]:
     oval("Islands","curb",x,z,4.3,8,0,.4)
     oval("Islands","grass",x,z,3.9,7.5,.4,.3)
     oval("Trees","bark",x,z,.55,.55,.6,5.3)
@@ -111,7 +123,7 @@ for x,z in [(-75,67),(86,67),(-40,122),(94,122),(-110,25)]:
 
 # Keep the marked circulation aisles open. A handful of parked vehicles gives
 # scale without filling the court or obscuring the retail entrances.
-for i,(x,z) in enumerate([(-35,25),(22,25),(72,25),(-48,64),(45,64),(65,81),(-7,120)]):
+for i,(x,z) in enumerate([(-35,25),(22,25),(72,25),(-27,64),(45,64),(65,81),(-14,83)]):
     name="Vehicles";paint=("car_white","car_slate","car_gray")[i%3]
     def outline(w,l,cut):
         return [(x-w+cut,z-l),(x+w-cut,z-l),(x+w,z-l+cut),(x+w,z+l-cut),
@@ -141,13 +153,57 @@ for i,(x,z) in enumerate([(-35,25),(22,25),(72,25),(-48,64),(45,64),(65,81),(-7,
     for side in [-2,2]:
         box(name,"silver",x+side-.48,z+6.91,.96,.19,1.84,.3)
 # Painted access aisle and wheel stops at the storefront-side row.
-for i in range(16):
-    box("Parking","curb",-48+(i+.5)*8.4-2.4,18.8,4.8,.65,0,.35)
+for i in range(14):
+    box("Parking","curb",-43+(i+.5)*8.4-2.4,18.8,4.8,.65,0,.35)
 for i in range(6):
     x,z=-47.7,19+i*2.35
     solid("Parking","blue",[(x,z),(x+.28,z),(x+7.7,z+2.6),(x+7.42,z+2.6)],.045,.06)
 
 
+site_nodes = set(name for name,material in parts)
+def ribbon(name,material,a,b,width,y,depth):
+    dx,dz=b[0]-a[0],b[1]-a[1]
+    length=math.hypot(dx,dz)
+    nx,nz=-dz/length*width/2,dx/length*width/2
+    solid(name,material,[(a[0]+nx,a[1]+nz),(b[0]+nx,b[1]+nz),(b[0]-nx,b[1]-nz),(a[0]-nx,a[1]-nz)],y,y+depth)
+
+# Schematic road context, aligned to the traced frontage and driveway on sheet 38.
+junction=(-54,157)
+box("Surroundings","grass",-730,-600,1460,1250,-1.3,.60)
+def road(name,direction,width):
+    dx,dz=direction
+    length=math.hypot(dx,dz);dx/=length;dz/=length
+    def pos(along, across):
+        return (junction[0]+along*dx-across*dz,junction[1]+along*dz+across*dx)
+    ribbon(name,"asphalt",pos(-680,0),pos(680,0),width,-.63,.15)
+    for side in [-1,1]:
+        for offset,material in [(.42,"yellow"),(width*.5-1.1,"stripe")]:
+            for start,end in [(-680,-28),(28,680)]:
+                ribbon(name,material,pos(start,side*offset),pos(end,side*offset),.32,-.44,.025)
+    return pos
+colors.update(yellow="ceac4f",signal="393e3c",green="538363")
+hwy=road("SH_205",(1,.085),34)
+farm=road("FM_550",(.77,1),27)
+ribbon("SH_205","asphalt",plan_xy(866,203),hwy((plan_xy(866,203)[0]-junction[0])*math.hypot(1,.085),0),26,-.42,.43)
+# Two adjacent-property connections at the far end and eastern side of the drive.
+for a,b in [((128,-59),(128,-112)),((151,101),(220,101))]:
+    ribbon("Shared_access","asphalt",a,b,22,-.42,.42)
+for x,z in [hwy(-22,23),hwy(23,-22)]:
+    oval("Signals","frame",x,z,.45,.45,-.5,18)
+    box("Signals","signal",x-7,z-.2,7.2,.35,16.4,.4)
+    box("Signals","signal",x-7,z-.45,1.3,.85,13.8,2.9)
+    box("Signals","green",x-6.8,z+.40,.85,.12,14,.6)
+# Surrounding properties are contextual massing. No planned neighbor is depicted as open.
+for x,z,w,d in [(-223,190,42,23),(-235,-118,63,25),(-365,315,34,20),(299,322,48,25)]:
+    box("Neighboring_sites","asphalt",x-12,z-16,w+24,d+32,-.68,.12)
+    box("Neighboring_sites","stone",x,z,w,d,-.53,10)
+    box("Neighboring_sites","roof",x-.5,z-.5,w+1,d+1,9.47,.6)
+for n in range(50):
+    rng=random.Random(490+n)
+    x=rng.uniform(-455,460);z=rng.choice([rng.uniform(-275,-147),rng.uniform(300,460)])
+    if abs(x-junction[0]-(z-junction[1])*.77)<36: continue
+    oval("Landscape","bark",x,z,.65,.65,-.6,6)
+    crown("Landscape","leaves",x,z,6,5,4,10,n)
 blob=bytearray(); views=[]; accessors=[]; meshes=[]; nodes=[]
 materials=[{"name":k,"pbrMetallicRoughness":{"baseColorFactor":[(int(v[i:i+2],16)/255)**2.2 for i in (0,2,4)]+[1],"metallicFactor":0,"roughnessFactor":.8},"doubleSided":True} for k,v in colors.items()]
 # Repeatable brick, cast-stone and paving textures are embedded for offline rendering.
@@ -217,5 +273,14 @@ for name in dict.fromkeys(n for n,m in parts):
         primitives.append(dict(attributes=attributes,material=list(colors).index(material)))
     nodes.append(dict(name=name,mesh=len(meshes)));meshes.append(dict(name=name,primitives=primitives))
 doc=dict(asset=dict(version="2.0",generator="Polani illustrative shell model"),scene=0,scenes=[dict(nodes=list(range(len(nodes))))],nodes=nodes,meshes=meshes,images=images,textures=textures,materials=materials,buffers=[dict(byteLength=len(blob))],bufferViews=views,accessors=accessors)
-js=json.dumps(doc,separators=(",",":")).encode();js+=b" "*(-len(js)%4)
-target.write_bytes(struct.pack("<4sII",b"glTF",2,28+len(js)+len(blob))+struct.pack("<I4s",len(js),b"JSON")+js+struct.pack("<I4s",len(blob),b"BIN\0")+blob)
+def write_scene(output,scene_nodes):
+    doc["scenes"]=[dict(nodes=scene_nodes)]
+    js=json.dumps(doc,separators=(",",":")).encode();js+=b" "*(-len(js)%4)
+    output.write_bytes(struct.pack("<4sII",b"glTF",2,28+len(js)+len(blob))+struct.pack("<I4s",len(js),b"JSON")+js+struct.pack("<I4s",len(blob),b"BIN\0")+blob)
+
+indices={node["name"]:i for i,node in enumerate(nodes)}
+for shell in ["Building_1","Building_2"]:
+    nodes[indices[shell]]["children"]=[i for name,i in indices.items() if name.startswith(shell+"_Frontage_")]
+roots=[i for name,i in indices.items() if "_Frontage_" not in name]
+write_scene(target,roots)
+write_scene(target.with_name("site.glb"),[i for i in roots if nodes[i]["name"] in site_nodes])

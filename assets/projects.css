@@ -59,7 +59,7 @@
   max-width: 110rem;
   margin-inline: auto;
 }
-.polani-project-results { grid-column: 2; min-width: 0; }
+.polani-project-results { grid-column: 2 / -1; min-width: 0; display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); align-items: start; gap: inherit; }
 .polani-plaza-card {
   width: min(100%, 35.25rem);
   padding: clamp(.85rem, 1.32vw, 1.55rem);
@@ -148,7 +148,7 @@
 .project-sr-only { position: absolute; width: 1px; height: 1px; clip-path: inset(50%); overflow: hidden; white-space: nowrap; }
 
 @media (max-width: 76rem) {
-  .polani-project-picker-layout { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .polani-project-picker-layout { grid-template-columns: minmax(16rem,1fr) minmax(0,2fr); }
 }
 @media (max-width: 48rem) {
   .projects-hero { min-height: 75svh; }
@@ -156,9 +156,16 @@
   .polani-project-picker-layout { grid-template-columns: minmax(0, 1fr); }
   .polani-project-results { grid-column: auto; }
 }
+@media (max-width: 36rem) {
+  .polani-project-results { grid-template-columns: minmax(0,1fr); }
+}
 @container (max-width: 26rem) {
   .phase-fields :is(label:has(select), .phase-progress) { grid-column: 1 / -1; }
 }
 @media (prefers-reduced-motion: reduce) {
   .tara-detail-back svg, .projects-hero-jump, .polani-plaza-card-more svg { transition: none; }
 }
+
+.flagship-model { display:block; width:100%; height:clamp(21rem,48vw,43rem); background:#fcfaf6; }
+.flagship-vendor-hint { position:fixed; z-index:9999; pointer-events:none; max-width:min(19rem,85vw); background:#fcfaf6; color:#302c26; border:1px solid #c7a463; padding:.65rem .85rem; border-radius:.45rem; font:inherit; font-size:.85rem; box-shadow:0 4px 14px #0002; }
+.tara-detail > .public-text { max-width:52rem; margin-inline:auto; padding:8.5rem 6vw 5rem; }

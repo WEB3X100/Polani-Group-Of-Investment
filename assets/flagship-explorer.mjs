@@ -22,7 +22,8 @@ function flagshipComponents(React, useGLTF, detailPath) {
       h('button', { className: 'link self-end', onClick: onClose }, 'Close ×'),
       h('p', { className: 'kicker' }, 'McLendon-Chisholm Retail Center'),
       h('h1', { className: 'heading-1 text-golden' }, space.name),
-      h('p', { className: 'heading-3' }, space.area), h('p', {className:'paragraph'}, 'Planned retail shell · Ground floor'),
+      h('p', { className: 'heading-3' }, space.area), h('p', {className:'paragraph'}, (space.frontage ? 'Storefront frontage '+space.frontage+' · ' : '')+'Total planned building area. Shells are divisible. Contact leasing for current availability.'),
+      h('p',{className:'paragraph'},'Proposed uses include cafés, quick-service restaurants, medical or dental offices, salons, pet services, tutoring and fitness.'),
       h('img', {src:'/__polani/flagship/plan.webp',alt:'Site plan of both retail shells'}),
       h('a', {className:'link',href:detailPath}, 'View flagship project →'),
       h('a', {className:'link',href:'/en/contact?project=mclendon-chisholm'}, 'Submit an inquiry →'));
@@ -36,32 +37,61 @@ function flagshipComponents(React, useGLTF, detailPath) {
       }
     }, [scene, filteredIds, retail]);
     const highlighted = React.useRef(null);
-    function highlight(shell) {
-      const next = shell?.id ?? null;
-      if (highlighted.current === next) return;
-      highlighted.current = next;
-      for (const item of shells) {
-        scene.getObjectByName(item.id)?.traverse(mesh => {
+    const hint = React.useRef(null);
+    React.useEffect(() => {
+      const element = document.createElement('div');
+      element.className = 'flagship-vendor-hint';
+      element.setAttribute('role','tooltip');
+      element.hidden = true;
+      document.body.append(element);
+      hint.current = element;
+      return () => { element.remove(); document.body.style.cursor = ''; };
+    }, []);
+    function highlight(name) {
+      if (highlighted.current === name) return;
+      function tint(target,color) {
+        if (!target) return;
+        scene.getObjectByName(target)?.traverse(mesh => {
           if (!mesh.isMesh) return;
           if (!mesh.userData.flagshipFinish) {
             mesh.material = mesh.material.clone();
             mesh.userData.flagshipFinish = true;
           }
-          mesh.material.emissive?.setHex(item.id === next ? 0x332410 : 0);
+          mesh.material.emissive?.setHex(color);
         });
       }
+      tint(highlighted.current,0);
+      tint(name,0x332410);
+      highlighted.current = name;
     }
     function hit(object) {
       while (object) {
-        const shell = shells.find(item => item.id === object.name);
-        if (shell) return shell;
+        const match = /^(Building_[12])(?:_Frontage_([0-9]+))?$/.exec(object.name);
+        if (match) return { ...shells.find(shell => shell.id === match[1]), frontage: match[2], target: object.name };
         object = object.parent;
       }
     }
+    function clear() {
+      highlight(null);
+      if (hint.current) hint.current.hidden = true;
+      document.body.style.cursor = '';
+    }
+    function move(event) {
+      const target = hit(event.object);
+      if (!target || event.nativeEvent?.pointerType === 'touch') return clear();
+      event.stopPropagation();
+      highlight(target.target);
+      document.body.style.cursor = 'pointer';
+      const element = hint.current;
+      if (!element) return;
+      element.textContent = target.name + (target.frontage ? ' · Storefront '+target.frontage : '') + ' · Divisible retail shell. Potential uses include food, services and fitness. Ask leasing for current availability.';
+      element.hidden = false;
+      element.style.left = Math.max(8,Math.min(event.clientX+14,innerWidth-element.offsetWidth-8))+'px';
+      element.style.top = Math.max(8,Math.min(event.clientY+14,innerHeight-element.offsetHeight-8))+'px';
+    }
     return h('group', null, h('hemisphereLight', { intensity: 1.05, color:'#fff6df', groundColor:'#817b70' }),
-      h('primitive', {object:scene,onClick:event=>{const shell=hit(event.object);if(shell){event.stopPropagation();onSelect(shell);}},
-      onPointerMove:event=>{const shell=hit(event.object);highlight(shell);document.body.style.cursor=shell?'pointer':'';},
-      onPointerOut:()=>{highlight(null);document.body.style.cursor='';}}));
+      h('primitive', {object:scene,onClick:event=>{const shell=hit(event.object);if(shell){event.stopPropagation();clear();onSelect(shell);}},
+      onPointerMove:move,onPointerOut:clear}));
   }
   return { Scene, Panel, Filters, useFilter };
 }

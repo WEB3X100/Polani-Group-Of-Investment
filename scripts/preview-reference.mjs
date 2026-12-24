@@ -9,8 +9,8 @@ import { renderDevelopmentCards } from '../assets/development-cards.mjs';
 import { pickerMarkup as projectPickerMarkup, taraMarkup as taraDetailMarkup, projectsHeroImage, projectsHeroMobileImage, projectsHeroCopy, taraStudioImage, taraStudioMobileImage } from '../assets/projects-page.mjs';
 import { aboutPath } from '../assets/about-content.mjs';
 import { integrateFlagshipExplorer } from '../assets/flagship-explorer.mjs';
-import { flagshipPath } from '../assets/flagship.mjs';
-import { flagshipPage, mapPage, notFoundPage } from '../assets/public-pages.mjs';
+import { flagshipPath, flagshipInner } from '../assets/flagship.mjs';
+import { mapPage, notFoundPage } from '../assets/public-pages.mjs';
 import { publicOrigin, socialImagePath, updateDocumentMetadata, updateFlightMetadata } from '../assets/site-metadata.mjs';
 import { aboutHtmlRewriter, replaceAboutFlightCopy } from '../assets/about-preview.mjs';
 
@@ -130,8 +130,8 @@ export const localFiles = new Map([
   [installmentAerialMobile, ['../assets/polani-installment-aerial-1600.webp', 'image/webp']],
   [installmentAerialDesktop, ['../assets/polani-installment-aerial-2560.webp', 'image/webp']],
   ['/__polani/flagship.mjs', ['../assets/flagship.mjs','text/javascript; charset=utf-8']],
-  ...['orientation.svg','arrival.webp','court.webp','plan.webp','center.glb','share.jpg'].map(name => [
-    '/__polani/flagship/' + name, ['../assets/flagship/' + name, name.endsWith('.svg') ? 'image/svg+xml' : name.endsWith('.glb') ? 'model/gltf-binary' : name.endsWith('.jpg') ? 'image/jpeg' : 'image/webp']]),
+  ...['site.glb','model-viewer.min.js','orientation.svg','arrival.webp','court.webp','plan.webp','center.glb','share.jpg'].map(name => [
+    '/__polani/flagship/' + name, ['../assets/flagship/' + name, name.endsWith('.js') ? 'text/javascript; charset=utf-8' : name.endsWith('.svg') ? 'image/svg+xml' : name.endsWith('.glb') ? 'model/gltf-binary' : name.endsWith('.jpg') ? 'image/jpeg' : 'image/webp']]),
   [projectMapUrl, ['../assets/polani-map/index.html', 'text/html; charset=utf-8']],
   [projectMapUrl + 'map.css', ['../assets/polani-map/map.css', 'text/css; charset=utf-8']],
   [projectMapUrl + 'map.mjs', ['../assets/polani-map/map.mjs', 'text/javascript; charset=utf-8']],
@@ -264,16 +264,16 @@ function replaceProjectPicker(html) {
     () => '<section id="Picker" class="polani-project-picker">' + projectPickerMarkup + '</section>');
 }
 
-function replaceTaraDetail(html) {
+function replaceTaraDetail(html, content = taraDetailMarkup) {
   return html.replace(/<section id="Hero"[^>]*>[\s\S]*?(?=<\/main>)/,
-    () => '<section id="Hero" class="tara-detail">' + taraDetailMarkup + '</section>');
+    () => '<section id="Hero" class="tara-detail">' + content + '</section>');
 }
 
 function updateTaraDetailInScript(script) {
   if (!script.includes('"SingleResidence.Hero"')) return script;
   return script.replace(/function\(\{residence:\w+,slug:(\w+)\}\)\{(?=let \w+=\(0,\w+\.f\)\("SingleResidence\.Hero"\))/,
     (opening, slug) => opening + 'if(' + slug + '==="a-1-01")return(0,a.jsx)("section",{id:"Hero",className:"tara-detail",dangerouslySetInnerHTML:{__html:'
-      + JSON.stringify(taraDetailMarkup) + '}});');
+      + 'location.pathname.replace(/\\/$/,' + JSON.stringify('') + ')===' + JSON.stringify(flagshipPath) + '?' + JSON.stringify(flagshipInner) + ':' + JSON.stringify(taraDetailMarkup) + '}});');
 }
 
 function updateProjectPickerInScript(script) {
@@ -491,7 +491,7 @@ function replacePrivacyPolicyCopy(text) {
 
 function replaceRouteCopy(text, pathname) {
   if (privacyPolicyRoute.test(pathname)) return replacePrivacyPolicyCopy(text);
-  if (!taraDetailRoute.test(pathname)) return text;
+  if (pathname !== flagshipPath && !taraDetailRoute.test(pathname)) return text;
   return text
     .replace(/"residence":\{[^\r\n]*?\},"slug":"a-1-01"\}\](?:,\["\$","\$L[0-9a-f]+",null,\{\}\]){3}/,
       '"slug":"a-1-01"}]')
@@ -604,7 +604,6 @@ export async function servePreview(req, res, { publicSite = false } = {}) {
   if (/^\/(?:en\/)?(?:enquiry|enquire|inquiry|submit-an-enquiry|submit-an-inquiry)\/?$/.test(path)) return redirect('/en/contact');
   if (path === '/en/projects' || path === '/projects') return redirect('/en/residences');
   if (path === '/about' || path === '/en/about' || path === '/en/about-us') return redirect('/en/about-the-investor');
-  if (path === flagshipPath) return res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' }).end(req.method === 'HEAD' ? '' : flagshipPage);
   if (path === explorerPath) {
     res.setHeader('Cache-Control', 'private, no-store');
     res.setHeader('Vary', 'User-Agent, Sec-CH-UA-Mobile');
@@ -668,7 +667,7 @@ export async function servePreview(req, res, { publicSite = false } = {}) {
     return;
   }
   const upstreamURL = new URL(isEnvironment ? 'https://raw.githubusercontent.com' : reference);
-  upstreamURL.pathname = isEnvironment ? environmentPath + environmentAsset : localURL.pathname;
+  upstreamURL.pathname = isEnvironment ? environmentPath + environmentAsset : path === flagshipPath ? "/en/residences/a-1-01" : localURL.pathname;
   upstreamURL.search = localURL.search;
   const headers = new Headers();
   for (const key of browserHeaders) {
@@ -730,7 +729,7 @@ export async function servePreview(req, res, { publicSite = false } = {}) {
         const updated = updateLocationSection(removeResidenceOptions(pairMobileScrollImages(themedHtml)));
         const sections = updateDevelopmentsSection(removeRetiredHomeSections(updateProjectMap(updated)));
         const home = updateInstallmentSection(updateRootsSection(orderClosingHomeSections(sections)));
-        const page = taraDetailRoute.test(localURL.pathname) ? replaceTaraDetail(home) : home;
+        const page = path === flagshipPath ? replaceTaraDetail(home, flagshipInner).replace('</head>', '<script type="module" src="/__polani/flagship/model-viewer.min.js"></script></head>') : taraDetailRoute.test(localURL.pathname) ? replaceTaraDetail(home) : home;
         const branded = renameProjectsMarkup(updateSharedFooter(replaceProjectPicker(page)))
           .replace(/<a class="(relative z-10|flex-1 max-md:hidden)" href="\/en">/g,
             '<a class="$1" href="/en" aria-label="Polani Group of Investments home">');
