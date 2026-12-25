@@ -1,6 +1,7 @@
 """Build the illustrative McLendon scene, using feet for layout and explorer units for output."""
 import io, json, math, random, struct
-from PIL import Image, ImageDraw
+from PIL import Image
+from flagship_finishes import FINISH, TILE_FEET, material_tiles
 from pathlib import Path
 from collections import defaultdict
 
@@ -12,6 +13,8 @@ colors.update(elevation_a="ffffff", elevation_b="ffffff", elevation_c="ffffff",
               metal="4a4844", seam="968b7e", blue="6f97b0", soil="635645",
               leaves="687047", leaves_light="899058", tire="292929", silver="b4b7b2",
               car_white="deded5", car_slate="586773", car_gray="86847d", shade="49443f", rubber="343537", reflection="66777b")
+colors.update(oak="f2f1e4", ground_shadow="ffffff", wood="ac8861", grass_blade="949565",
+              linen="b49a77", lamp="f4d7a4", pot="baad96", gravel="bcb29d", sage="808768", blooms="aca1ac", gold_grass="b3a077", field_edge="dedbcc")
 parts = defaultdict(list)
 facade_uv = defaultdict(list)
 
@@ -71,6 +74,64 @@ def box(name, material,x,z,w,d,b,h):
 def oval(name,material,x,z,rx,rz,b,h):
     solid(name,material,[(x+rx*math.cos(i*math.pi/8),z+rz*math.sin(i*math.pi/8)) for i in range(16)],b,b+h)
 
+def card(name, finish, corners):
+    for i in (0,1,2,0,2,3):
+        parts[name,finish].append(corners[i])
+        facade_uv[name,finish].append(((0,1),(1,1),(1,0),(0,0))[i])
+
+def soft_shadow(name,x,z,rx,rz,y):
+    card(name,"ground_shadow",[(x-rx,y,z-rz),(x+rx,y,z-rz),(x+rx,y,z+rz),(x-rx,y,z+rz)])
+
+def branch(name,a,b,r0,r1):
+    # Offset the upper ring to create a tapered, leaning limb.
+    for i in range(6):
+        corners=[]
+        for point,r,k in [(a,r0,i),(a,r0,i+1),(b,r1,i+1),(b,r1,i)]:
+            angle=k*math.tau/6
+            corners.append((point[0]+r*math.cos(angle),point[1],point[2]+r*math.sin(angle)))
+        parts[name,"bark"].extend(corners[k] for k in (0,1,2,0,2,3))
+
+def sprig(name,x,y,z,azimuth,width,height,reach):
+    # The leaves fan away from their twig. Varying inclinations give an overhead
+    # camera a canopy too; these quads never pivot to follow the viewer.
+    dx,dz=math.cos(azimuth),math.sin(azimuth)
+    wx,wz=-dz*width*.5,dx*width*.5
+    tx,tz=x+dx*reach,z+dz*reach
+    card(name,"oak",[(x-wx,y,z-wz),(x+wx,y,z+wz),
+                     (tx+wx,y+height,tz+wz),(tx-wx,y+height,tz-wz)])
+
+def oak(name,x,z,base,height,seed,near):
+    rng=random.Random(seed)
+    radius=height*rng.uniform(.38,.47)
+    fork=(x+.2,base+height*.38,z-.25)
+    branch(name,(x,base,z),fork,height*.021,height*.013)
+    limbs=7 if near else 5
+    for i in range(limbs):
+        t=math.tau*(i+rng.uniform(-.19,.19))/limbs
+        vx,vz=math.cos(t),math.sin(t)
+        reach=radius*rng.uniform(.34,.67)
+        tip=(x+vx*reach,base+height*rng.uniform(.55,.71),z+vz*reach)
+        branch(name,fork,tip,height*.012,height*.005)
+        for offset in (-.7,.3,1.1) if near else (-.55,.5):
+            sprig(name,*tip,t+offset,radius*.98,height*rng.uniform(.19,.29),radius*.65)
+        sprig(name,x+vx*reach*.35,base+height*.64,z+vz*reach*.35,
+              t+.46,radius*1.25,height*.31,radius*.41)
+    # An off-centre central leader breaks the flat silhouette of the radial boughs.
+    top=(x+rng.uniform(-.7,.7),base+height*.78,z+rng.uniform(-.7,.7))
+    branch(name,fork,top,height*.011,height*.004)
+    for j in range(5 if near else 3):
+        t=j*2.4+rng.uniform(-.45,.45)
+        sprig(name,*top,t,radius*rng.uniform(.69,1.05),height*rng.uniform(.22,.39),radius*.49)
+    soft_shadow(name,x+.7,z-.8,radius*1.1,radius*.87,base+.035)
+
+def tuft(name,x,z,base,size,rng):
+    for i in range(11):
+        angle=i*2.4+rng.random()*.4
+        dx,dz=math.cos(angle),math.sin(angle)
+        reach=size*rng.uniform(.3,.82)
+        parts[name,"grass_blade"].extend([(x-dz*.09,base,z+dx*.09),
+             (x+dz*.09,base,z-dx*.09),(x+dx*reach,base+size*rng.uniform(.72,1.2),z+dz*reach)])
+
 # Register deck page 5 to plan feet using the 174.12-foot frontage (435 image pixels).
 # Page 3 confirms the parcel is on the south side of SH 205 beside FM 550.
 def plan_xy(px, py):
@@ -113,7 +174,9 @@ for i,(a,b) in enumerate([(b2_left_front,b2_tip),(b2_tip,b2_right_front)],1):
     def along(frac):
         return (a[0]+dx*frac,a[1]+dz*frac)
     wall_strip(bay,"wall",a,b,.08,1.1,0,28)
-    wall_strip(bay,"stone",a,b,.14,1.2,19.25,8.4)
+    wall_strip(bay,"wall",a,b,.14,1.2,19.25,8.4)
+    wall_strip(bay,"stone",a,b,.38,1.5,26.7,.85)
+    wall_strip(bay,"stone",a,b,.22,1.3,.25,1.32)
     wall_strip(bay,"cornice",a,b,.68,2,27.55,.45)
     wall_strip(bay,"stone",a,b,.32,1.4,19.05,.32)
     for left,right in [(.07,.40),(.46,.60),(.66,.93)]:
@@ -121,8 +184,38 @@ for i,(a,b) in enumerate([(b2_left_front,b2_tip),(b2_tip,b2_right_front)],1):
         wall_strip(bay,"glass",along(left+.012),along(right-.012),.28,.10,.38,7.25)
         wall_strip(bay,"glass",along(left+.012),along(right-.012),.28,.10,7.82,2.4)
         wall_strip(bay,"frame",along((left+right)/2),along((left+right)/2+.008),.36,.12,.38,9.9)
+        # A projecting sill catches the light along each separate angled face.
+        wall_strip(bay,"stone",along(left-.006),along(right+.006),.55,.62,.12,.22)
+        if left==.46:
+            wall_strip(bay,"metal",along(.575),along(.581),.63,.26,3,1.45)
         wall_strip(bay,"metal",along(left-.006),along(right+.006),3.1,3.2,10.6,.42)
+        for post in (left+.015,right-.015):
+            wall_strip(bay,"frame",along(post),along(post+.006),2.8,2.7,10.48,.13)
+    for pos in (.04,.96):
+        wall_strip(bay,"metal",along(pos),along(pos+.012),.52,.45,8.15,.9)
+        wall_strip(bay,"lamp",along(pos+.002),along(pos+.010),.54,.12,8.33,.45)
     wall_strip(bay,"curb",a,b,6,6.2,0,.25)
+# Return the storefront partway along the FM 550 elevation, as seen on deck p. 8.
+# Assign it to the adjacent angled frontage so picking glazing opens the same shell.
+outer="Building_2_Frontage_1"
+wx=b2_left
+sz=b2_left_front[1]
+box(outer,"curb",wx-5.8,rear,5.86,sz-rear,0,.28)
+for z in (sz-26,sz-14):
+    box(outer,"frame",wx-.23,z,.27,9.8,.33,10.4)
+    box(outer,"glass",wx-.30,z+.18,.13,9.44,.49,9.98)
+    box(outer,"frame",wx-.38,z+4.85,.14,.12,.47,10)
+    box(outer,"frame",wx-.38,z+.10,.14,9.6,7.94,.15)
+    box(outer,"metal",wx-3,z-.24,3.08,10.28,10.8,.38)
+    box(outer,"stone",wx-.48,z-.16,.54,10.14,.24,.27)
+box("Building_2","stone",wx-.24,rear,.26,sz-rear,14.8,.46)
+box("Building_2","cornice",wx-.35,rear,.39,sz-rear,21.92,.42)
+# Step the front parapets back along the returns so their depth reads from the side.
+for x,z in ((b2_left,b2_left_front[1]),(b2_right-.8,b2_right_front[1])):
+    box("Building_2","wall",x,z-6,.84,6,21.5,6.35)
+    box("Building_2","stone",x-.12,z-6.05,1.06,6.18,26.8,.75)
+    box("Building_2","cornice",x-.21,z-6.1,1.24,6.25,27.55,.45)
+
 # The shell plan marks a lower metal patio cover between the buildings.
 gap=b1_left-b2_right
 box("Patio_cover","metal",b2_right+.6,rear+5,gap-1.2,54,10.75,.36)
@@ -170,6 +263,65 @@ def build_main_shell():
             box(name,"frame",px+.35+j*.72,front-d*.60+.2,.26,2.5,19.55,.05)
 build_main_shell()
 
+# A continuous walk and paving joints connect the two frontages under the cover.
+box("Patio_cover","curb",b2_right,rear,gap,63.6,0,.26)
+for i in range(10):
+    box("Patio_cover","seam",b2_right+.14,rear+3+6*i,gap-.28,.055,.26,.012)
+for i in range(26):
+    box("Patio_cover","frame",b2_right+.6,rear+5.3+2.1*i,gap-1.2,.12,10.36,.40)
+
+def cafe_table(x,z,umbrella=False):
+    n="Patio_furniture"
+    oval(n,"frame",x,z,.63,.63,.31,.13)
+    box(n,"frame",x-.11,z-.11,.22,.22,.43,2.33)
+    oval(n,"wood",x,z,1.27,1.27,2.75,.14)
+    for direction in (-1,1):
+        cx=x+direction*2.05
+        for off in (-.52,.52):
+            box(n,"frame",cx+off-.055,z-.64,.11,1.28,.32,.12)
+            for side in (-.58,.58):
+                box(n,"frame",cx+off-.05,z+side-.05,.10,.10,.4,1.1)
+        for j in range(4):
+            box(n,"wood",cx-.7,z-.67+j*.36,1.4,.29,1.45,.12)
+        box(n,"wood",cx+direction*.66-.06,z-.71,.12,1.42,1.53,1.27)
+    if umbrella:
+        box(n,"wood",x-.065,z-.065,.13,.13,2.89,4.43)
+        for j in range(8):
+            def rim(k):
+                a=k*math.tau/8
+                return (x+3.5*math.cos(a),6.55,z+3.5*math.sin(a))
+            parts[n,"linen"].extend([(x,7.7,z),rim(j),rim(j+1)])
+    soft_shadow(n,x,z,3.5,2.4,.30)
+
+for z in (rear+14,rear+30,rear+46):
+    cafe_table(b2_right+gap*.49,z)
+# Extend the walk to the patio's forecourt, leaving a continuous clear approach.
+box("Patio_cover","curb",b2_right-5,10,16,8,0,.27)
+cafe_table(b2_right+.7,14.7,True)
+for x in (b2_right-3.8,b1_left+.7):
+    oval("Patio_furniture","pot",x,16.2,.94,.94,.28,1.43)
+    oval("Patio_furniture","soil",x,16.2,.82,.82,1.71,.065)
+    for i in range(7):
+        sprig("Patio_furniture",x,1.75,16.2,i*.9,1.22,1.45,.72)
+for x in (-35,4,41,78):
+    box("Building_1","seam",x,10.3,.065,7,.35,.018)
+for x,z in [(-45,80),(104,80)]:
+    oval("Court_lighting","curb",x,z,.62,.62,.60,1.12)
+    box("Court_lighting","frame",x-.17,z-.17,.34,.34,1.7,15.3)
+    box("Court_lighting","frame",x-.16,z-.14,2.05,.28,16.75,.29)
+    box("Court_lighting","metal",x+1.3,z-.52,1.36,1.04,16.57,.26)
+    box("Court_lighting","lamp",x+1.48,z-.37,1.02,.74,16.55,.04)
+
+# Cafe apron follows the diagonal wall. Furniture sits clear of the doors.
+wall_strip(outer,"curb",b2_left_front,b2_tip,12.25,6.4,0,.25)
+cafe_table(b2_left+1,sz+14.6,True)
+cafe_table(b2_left+9.8,sz+24.3)
+for x,z in [(b2_left-5.9,sz+6.5),(b2_left+14.2,sz+27.5)]:
+    oval("Patio_furniture","pot",x,z,.97,.97,.25,1.55)
+    oval("Patio_furniture","soil",x,z,.84,.84,1.80,.05)
+    for j in range(8):
+        sprig("Patio_furniture",x,1.85,z,j*2.4,1.5,1.7,.89)
+
 # Roof joints and perimeter flashing follow the angled shell rather than filling
 # its pointed end with a rectangular roof. Draw all joints inside the outline.
 for n in range(1,11):
@@ -192,12 +344,18 @@ for i in range(5):
     box("Parking","stripe",-95+i*8.4,18,.32,16,.015,.035)
 for x,z in [(-45,77),(104,77),(-112,45),(100,27)]:
     oval("Islands","curb",x,z,4.3,8,0,.4)
-    oval("Islands","grass",x,z,3.9,7.5,.4,.3)
-    oval("Trees","bark",x,z,.55,.55,.6,5.3)
-    crown("Trees","leaves",x,z,3.8,3,4.0,7,int(x+200))
-    crown("Trees","leaves_light",x+.9,z+.3,2.4,2.4,6.0,5,int(z))
-    for j in [-1,1]:
-        crown("Shrubs","leaves",x-.8,z+4.2*j,1.5,1.7,.66,1.6,int(x+z+200*j))
+    oval("Islands","soil",x,z,3.9,7.5,.4,.18)
+    rng=random.Random(int(x+200))
+    oak("Trees",x,z,.61,rng.uniform(13,17),int(x+200),True)
+    for j in (-1,1):
+        for k in range(5):
+            tuft("Shrubs",x+rng.uniform(-1.9,1.9),z+j*(3.3+k*.61),.60,rng.uniform(1,1.8),rng)
+
+# Lawn margin behind the shells and the small landscaped setbacks along SH 205.
+for i,(x,z,h) in enumerate([(-165,-62,15),(-110,-68,14),(-43,-67,18),(24,-68,15),
+                             (92,-66,16),(158,-60,15),(83,138,16),(46,133,15),
+                             (-9,127,14),(-156,-27,12)]):
+    oak("Perimeter",x,z,-.11,h,81+i,True)
 
 # Keep the marked circulation aisles open. A handful of parked vehicles gives
 # scale without filling the court or obscuring the retail entrances.
@@ -238,6 +396,33 @@ for i in range(6):
     solid("Parking","blue",[(x,z),(x+.28,z),(x+7.7,z+2.6),(x+7.42,z+2.6)],.045,.06)
 
 
+# Mulched beds sit in the planted verge, outside the shared court and walk.
+# Repeat small masses of ornamental grasses and flowering perennials.
+def planted_bed(x,z,rx,rz,seed):
+    rng=random.Random(seed)
+    oval("Verge_beds","gravel",x,z,rx,rz,-.13,.25)
+    oval("Verge_beds","soil",x,z,rx-.34,rz-.34,.12,.11)
+    for i in range(14):
+        t=i*2.4
+        dist=.84*math.sqrt((i+.5)/14)
+        px=x+dist*(rx-1)*math.cos(t);pz=z+dist*(rz-1)*math.sin(t)
+        if i%3:
+            tuft("Verge_plants",px,pz,.24,rng.uniform(1.2,2.3),rng)
+            for j in range(3):
+                a=t+j*2.1
+                parts["Verge_plants","gold_grass"].extend([(px-.05,.24,pz),(px+.06,.24,pz),
+                    (px+math.cos(a)*.7,rng.uniform(1.65,2.25),pz+math.sin(a)*.7)])
+        else:
+            for j in range(5):
+                sprig("Verge_plants",px,.24,pz,t+j*1.25,1.35,1.1,.95)
+            for j in range(7):
+                qx=px+rng.uniform(-.49,.49);qz=pz+rng.uniform(-.49,.49)
+                parts["Verge_plants","blooms"].extend([(qx-.07,1.05,qz),(qx+.08,1.12,qz),
+                                                        (qx+.06,1.68+rng.random()*.42,qz+.1)])
+for i,(x,z,rx,rz) in enumerate([(-146,-13,3.6,11),(-151,-42,5,10),(84,137,12,3.5),
+                                 (48,132,12,3.1),(-103,-67,12,2.65)]):
+    planted_bed(x,z,rx,rz,814+i)
+
 site_nodes = set(name for name,material in parts)
 def ribbon(name,material,a,b,width,y,depth):
     dx,dz=b[0]-a[0],b[1]-a[1]
@@ -276,48 +461,84 @@ for x,z,w,d in [(-223,190,42,23),(-235,-118,63,25),(-365,315,34,20),(299,322,48,
     box("Neighboring_sites","asphalt",x-12,z-16,w+24,d+32,-.68,.12)
     box("Neighboring_sites","stone",x,z,w,d,-.53,10)
     box("Neighboring_sites","roof",x-.5,z-.5,w+1,d+1,9.47,.6)
+    for i in range(int(w//10)):
+        box("Neighboring_sites","glass",x+2+i*10,z+d,6,.13,.25,6.5)
+    box("Neighboring_sites","metal",x-.25,z+d,w,2.4,7.25,.32)
+# Gravel shoulders below the pavement follow the full length of the two roads.
+for pos,width in ((hwy,34),(farm,27)):
+    for sign in (-1,1):
+        for low,high in [(-675,-27),(27,675)]:
+            ribbon("Shoulders","gravel",pos(low,sign*(width/2+.8)),
+                   pos(high,sign*(width/2+.8)),1.65,-.66,.095)
+# Low rural fencing on the far side of the highway, interrupted at the junction.
+for low,high in [(-340,-53),(60,310)]:
+    for t in range(low,high,12):
+        px,pz=hwy(t,40)
+        box("Fence","wood",px-.21,pz-.21,.42,.42,-.68,4.25)
+    for level in (1.05,2.6):
+        ribbon("Fence","wood",hwy(low,40),hwy(t,40),.18,level,.28)
 for n in range(50):
     rng=random.Random(490+n)
     x=rng.uniform(-455,460);z=rng.choice([rng.uniform(-275,-147),rng.uniform(300,460)])
     if abs(x-junction[0]-(z-junction[1])*.77)<36: continue
-    oval("Landscape","bark",x,z,.65,.65,-.6,6)
-    crown("Landscape","leaves",x,z,6,5,4,10,n)
+    oak("Landscape",x,z,-.64,rng.uniform(17,29),n,False)
+# One irregular distant tree belt anchors the horizon from the parking court.
+for i in range(36):
+    rng=random.Random(2100+i)
+    oak("Tree_line",-540+i*30+rng.uniform(-9,9),-335+rng.uniform(-31,31),-.64,
+        rng.uniform(21,38),2100+i,False)
+# Distant trees and pastures are a low-cost horizon layer sampled from the
+# project's arrival illustration. They belong only to the full explorer.
+# Keep clear breaks where both road axes continue out of the scene.
+def horizon_point(t):
+    return (junction[0]+610*math.cos(t),junction[1]+610*math.sin(t))
+for i in range(72):
+    t0,t1=i*math.tau/72,(i+1)*math.tau/72
+    t=(t0+t1)*.5
+    if min(abs(math.sin(t-math.atan2(dz,dx))) for dx,dz in [(1,.103),(.77,1)])<.055:
+        continue
+    a,b=horizon_point(t0),horizon_point(t1)
+    def skyline(t):
+        return 39+4*math.cos(3*t)+2*math.sin(5*t)
+    corners=[(a[0],-.74,a[1]),(b[0],-.74,b[1]),(b[0],skyline(t1),b[1]),(a[0],skyline(t0),a[1])]
+    uv=[(i/12,1),((i+1)/12,1),((i+1)/12,0),(i/12,0)]
+    for k in (0,1,2,0,2,3):
+        parts["Distant_fields","field_edge"].append(corners[k])
+        facade_uv["Distant_fields","field_edge"].append(uv[k])
+
 blob=bytearray(); views=[]; accessors=[]; meshes=[]; nodes=[]
 materials=[{"name":k,"pbrMetallicRoughness":{"baseColorFactor":[(int(v[i:i+2],16)/255)**2.2 for i in (0,2,4)]+[1],"metallicFactor":0,"roughnessFactor":.8},"doubleSided":True} for k,v in colors.items()]
-# Repeatable brick, cast-stone and paving textures are embedded for offline rendering.
+# Each finish has its own reflectance and roughness; very small normal maps
+# give mortar, aggregate and bark relief without adding mesh subdivisions.
 images=[];textures=[]
-rng=random.Random(205)
-for material,tile_height in [("wall",16),("stone",48),("asphalt",0),("roof",0)]:
-    image=Image.new("RGB",(192,192),(211,207,195));draw=ImageDraw.Draw(image)
-    if tile_height:
-        tw=48 if material=="wall" else 96
-        for row,y in enumerate(range(0,192,tile_height)):
-            for x in range(-tw,192,tw):
-                shade=rng.randint(204,251)
-                left=x+(row%2)*tw//2
-                draw.rectangle((left+1,y+1,left+tw-1,y+tile_height-1),fill=(shade,shade-4,shade-8))
-    else:
-        image.putdata([(v,v,v) for v in (rng.randrange(195,237) for _ in range(192*192))])
-    if material=="asphalt":
-        # Broad tonal variation remains visible when the fine aggregate mipmaps away.
-        coarse=Image.new("L",(12,12))
-        coarse.putdata([rng.randrange(100,235) for _ in range(144)])
-        coarse=coarse.resize(image.size,Image.Resampling.BICUBIC).convert("RGB")
-        image=Image.blend(image,coarse,.4)
-    buf=io.BytesIO();image.save(buf,format="PNG");data=buf.getvalue()
+def embedded(data, mime):
     views.append(dict(buffer=0,byteOffset=len(blob),byteLength=len(data)))
     blob.extend(data);blob.extend(b"\0"*(-len(blob)%4))
-    images.append(dict(bufferView=len(views)-1,mimeType="image/png"))
+    images.append(dict(bufferView=len(views)-1,mimeType=mime))
     textures.append(dict(source=len(images)-1))
-    materials[list(colors).index(material)]["pbrMetallicRoughness"]["baseColorTexture"]={"index":len(textures)-1}
-# Independent storefront textures from the approved architectural rendering.
-for material in ("elevation_a","elevation_b","elevation_c"):
-    data=(Path(__file__).parent/"flagship-materials"/(material+".jpg")).read_bytes()
-    views.append(dict(buffer=0,byteOffset=len(blob),byteLength=len(data)))
-    blob.extend(data);blob.extend(b"\0"*(-len(blob)%4))
-    images.append(dict(bufferView=len(views)-1,mimeType="image/jpeg"))
-    textures.append(dict(source=len(images)-1))
-    materials[list(colors).index(material)]["pbrMetallicRoughness"]["baseColorTexture"]={"index":len(textures)-1}
+    return {"index":len(textures)-1}
+def texture(image,kind):
+    buf=io.BytesIO()
+    image.save(buf,format=kind,quality=86)
+    return embedded(buf.getvalue(),"image/"+kind.lower())
+def get_material(name):
+    return materials[list(colors).index(name)]
+for finish,(roughness,metallic) in FINISH.items():
+    get_material(finish)["pbrMetallicRoughness"].update(roughnessFactor=roughness,metallicFactor=metallic)
+for finish,(albedo,normal) in material_tiles():
+    mat=get_material(finish)
+    mat["pbrMetallicRoughness"].update(baseColorFactor=[1,1,1,1],baseColorTexture=texture(albedo,"JPEG"))
+    if finish in ("wall","stone","asphalt","bark"):
+        mat["normalTexture"]=dict(**texture(normal,"JPEG"),scale=.64)
+sample_dir=Path(__file__).parent/"flagship-materials"
+for finish in ("elevation_a","elevation_b","elevation_c","glass"):
+    data=(sample_dir/(finish+".jpg")).read_bytes()
+    get_material(finish)["pbrMetallicRoughness"].update(baseColorFactor=[1,1,1,1],baseColorTexture=embedded(data,"image/jpeg"))
+for finish in ("oak","field_edge","ground_shadow"):
+    mat=get_material(finish)
+    mat["alphaMode"]="BLEND" if finish=="ground_shadow" else "MASK"
+    if mat["alphaMode"]=="MASK": mat["alphaCutoff"]=.42
+    mat["pbrMetallicRoughness"]["baseColorTexture"]=embedded((sample_dir/(finish+".png")).read_bytes(),"image/png")
 for name in dict.fromkeys(n for n,m in parts):
     primitives=[]
     for (part,material),points in parts.items():
@@ -340,7 +561,7 @@ for name in dict.fromkeys(n for n,m in parts):
             axis=max(range(3),key=lambda j:abs(normal[j]))
             for j,(x,y,z) in enumerate((a,b,c)):
                 u,v=((z,y),(x,z),(x,y))[axis]
-                uv = facade_uv[name,material][order[i+j]] if (name,material) in facade_uv else (u/18,-v/18) if material=="asphalt" else (u/6,-v/6)
+                uv = facade_uv[name,material][order[i+j]] if (name,material) in facade_uv else (u/TILE_FEET.get(material,6),-v/TILE_FEET.get(material,6))
                 if (name,material) in facade_uv: uv=(1-uv[0],uv[1])
                 blob.extend(struct.pack("<2f",*uv))
         views.append(dict(buffer=0,byteOffset=uv_start,byteLength=len(blob)-uv_start,target=34962))
@@ -350,9 +571,42 @@ for name in dict.fromkeys(n for n,m in parts):
     nodes.append(dict(name=name,mesh=len(meshes)));meshes.append(dict(name=name,primitives=primitives))
 doc=dict(asset=dict(version="2.0",generator="Polani illustrative shell model"),scene=0,scenes=[dict(nodes=list(range(len(nodes))))],nodes=nodes,meshes=meshes,images=images,textures=textures,materials=materials,buffers=[dict(byteLength=len(blob))],bufferViews=views,accessors=accessors)
 def write_scene(output,scene_nodes):
-    doc["scenes"]=[dict(nodes=scene_nodes)]
-    js=json.dumps(doc,separators=(",",":")).encode();js+=b" "*(-len(js)%4)
-    output.write_bytes(struct.pack("<4sII",b"glTF",2,28+len(js)+len(blob))+struct.pack("<I4s",len(js),b"JSON")+js+struct.pack("<I4s",len(blob),b"BIN\0")+blob)
+    # Ship only the meshes reachable in this view. The detail-page orbit has
+    # no use for the highway, horizon vegetation or neighboring properties.
+    active_nodes=sorted(set(scene_nodes).union(*(nodes[i].get("children",[]) for i in scene_nodes)))
+    remap={old:new for new,old in enumerate(active_nodes)}
+    active_meshes=[meshes[nodes[i]["mesh"]] for i in active_nodes]
+    active_accessors=sorted({a for mesh in active_meshes for prim in mesh["primitives"]
+                               for a in prim["attributes"].values()})
+    remap_accessor={old:new for new,old in enumerate(active_accessors)}
+    active_views=sorted({accessors[i]["bufferView"] for i in active_accessors} |
+                        {image["bufferView"] for image in images})
+    remap_view={old:new for new,old in enumerate(active_views)}
+    payload=bytearray()
+    trimmed_views=[]
+    for i in active_views:
+        view=views[i]
+        trimmed_views.append(dict(view,byteOffset=len(payload)))
+        start=view["byteOffset"]
+        payload.extend(blob[start:start+view["byteLength"]])
+        payload.extend(b"\0"*(-len(payload)%4))
+    graph=[]
+    for i in active_nodes:
+        n=dict(nodes[i],mesh=remap[i])
+        if "children" in n:
+            n["children"]=[remap[j] for j in n["children"]]
+        graph.append(n)
+    trimmed_meshes=[]
+    for mesh in active_meshes:
+        primitives=[dict(prim,attributes={k:remap_accessor[v] for k,v in prim["attributes"].items()})
+                    for prim in mesh["primitives"]]
+        trimmed_meshes.append(dict(mesh,primitives=primitives))
+    scene=dict(doc,scenes=[dict(nodes=[remap[i] for i in scene_nodes])],nodes=graph,meshes=trimmed_meshes,
+               bufferViews=trimmed_views,buffers=[dict(byteLength=len(payload))],
+               accessors=[dict(accessors[i],bufferView=remap_view[accessors[i]["bufferView"]]) for i in active_accessors],
+               images=[dict(im,bufferView=remap_view[im["bufferView"]]) for im in images])
+    js=json.dumps(scene,separators=(",",":")).encode();js+=b" "*(-len(js)%4)
+    output.write_bytes(struct.pack("<4sII",b"glTF",2,28+len(js)+len(payload))+struct.pack("<I4s",len(js),b"JSON")+js+struct.pack("<I4s",len(payload),b"BIN\0")+payload)
 
 indices={node["name"]:i for i,node in enumerate(nodes)}
 for shell in ["Building_1","Building_2"]:
