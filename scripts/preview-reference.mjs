@@ -130,7 +130,7 @@ export const localFiles = new Map([
   [installmentAerialMobile, ['../assets/polani-installment-aerial-1600.webp', 'image/webp']],
   [installmentAerialDesktop, ['../assets/polani-installment-aerial-2560.webp', 'image/webp']],
   ['/__polani/flagship.mjs', ['../assets/flagship.mjs','text/javascript; charset=utf-8']],
-  ...['site.glb','model-viewer.min.js','orientation.svg','arrival.webp','court.webp','plan.webp','center.glb','share.jpg'].map(name => [
+  ...['site.glb','model-viewer.min.js','orientation.svg','overhead.webp','arrival.webp','court.webp','plan.webp','center.glb','share.jpg'].map(name => [
     '/__polani/flagship/' + name, ['../assets/flagship/' + name, name.endsWith('.js') ? 'text/javascript; charset=utf-8' : name.endsWith('.svg') ? 'image/svg+xml' : name.endsWith('.glb') ? 'model/gltf-binary' : name.endsWith('.jpg') ? 'image/jpeg' : 'image/webp']]),
   [projectMapUrl, ['../assets/polani-map/index.html', 'text/html; charset=utf-8']],
   [projectMapUrl + 'map.css', ['../assets/polani-map/map.css', 'text/css; charset=utf-8']],

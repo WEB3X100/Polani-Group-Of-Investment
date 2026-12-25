@@ -8,7 +8,7 @@ export const flagshipProject = {
   href: flagshipPath, photo: { src: '/__polani/flagship/arrival.webp', alt: 'Illustrative aerial rendering of the proposed McLendon-Chisholm Retail Center' },
 };
 export const flagshipCard = `<a class="residenceCard polani-plaza-card" href="${flagshipPath}" data-project-phase="planning">
-<div class="polani-plaza-card-media"><img src="/__polani/flagship/arrival.webp" alt="${flagshipProject.photo.alt}" loading="lazy"></div>
+<div class="polani-plaza-card-media"><img src="/__polani/flagship/overhead.webp" alt="Overhead site plan showing the angled Building 2 beside Building 1 and their shared parking court" width="1200" height="1200" loading="lazy" decoding="async"></div>
 <h3 class="heading-2">${flagshipName}</h3><p class="paragraph">Flagship development · SH 205 at FM 550</p>
 <dl class="plaza-card-facts"><div><dt>Project status</dt><dd>Site plan approved</dd></div><div><dt>Planned floor area</dt><dd>13,500 SF</dd></div></dl><span class="polani-plaza-card-more">See more ${projectArrow}</span></a>`;
 export const flagshipInner = `<div class="tara-detail-layout">

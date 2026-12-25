@@ -44,8 +44,23 @@ def solid(name, material, border, bottom, top):
     points = [(x, bottom, z) for x,z in border] + [(x, top, z) for x,z in border]
     n=len(border)
     faces=[]
-    for i in range(1,n-1):
-        faces.extend([(0,i,i+1),(n,n+i+1,n+i)])
+    # Ear clipping is needed for the site's concave driveway and curb returns.
+    def cross(a,b,c):
+        return ((border[b][0]-border[a][0])*(border[c][1]-border[a][1])
+                -(border[b][1]-border[a][1])*(border[c][0]-border[a][0]))
+    sign=1 if sum(border[i-1][0]*border[i][1]-border[i][0]*border[i-1][1] for i in range(n))>0 else -1
+    ring=list(range(n))
+    while len(ring)>2:
+        for i,b in enumerate(ring):
+            a,c=ring[i-1],ring[(i+1)%len(ring)]
+            if sign*cross(a,b,c)<=0: continue
+            if any(min(sign*cross(a,b,j),sign*cross(b,c,j),sign*cross(c,a,j))>1e-8
+                   for j in ring if j not in (a,b,c)): continue
+            faces.extend([(a,b,c),(n+c,n+b,n+a)])
+            ring.pop(i)
+            break
+        else:
+            raise ValueError(f"Degenerate polygon in {name}")
     for a in range(n):
         b=(a+1)%n
         faces.extend([(a,n+a,b),(b,n+a,n+b)])
@@ -63,22 +78,72 @@ def plan_xy(px, py):
 def trace(points):
     return [plan_xy(px,py) for px,py in points]
 solid("Parcel","grass",trace([(69,689),(965,689),(965,130),(398,180),(100,564)]),-.60,-.15)
-solid("Court","asphalt",trace([(180,664),(960,665),(960,199),(415,208),(222,457)]),-.15,0)
-for name,x,w,d,bays in [("Building_1",-82.4,174.12,63.47,8),("Building_2",-133.6,39.59,63.47,2)]:
+# Trace the through aisle, curb returns and 26-foot highway throat separately.
+solid("Court","asphalt",trace([(198,665),(899,665),(897,311),(909,277),(933,266),(966,266),(966,206),(425,206),(394,220),(372,248),(361,283),(359,327),(372,365),(391,388),(325,429),(217,508)]),-.15,0)
+solid("Driveway","asphalt",trace([(777,207),(804,202),(822,189),(830,172),(833,145),(833,83),(828,63),(814,49),(784,39),(939,25),(916,35),(901,51),(896,70),(896,164),(900,184),(916,198),(945,207)]),-.14,.02)
+solid("Court","asphalt",trace([(894,542),(943,542),(943,308),(953,275),(897,275)]),-.15,0)
+solid("Shared_drives","asphalt",trace([(817,633),(899,632),(919,673),(936,689),(808,689),(820,672)]),-.14,.02)
+# Footprint trace from the civil sheet (1060 x 720). Both shells share a rear
+# baseline. Building 2 has TWO oblique front walls; the peak is forward of B1.
+rear = 10 - 62.47
+b1_left = plan_xy(344,478)[0]
+b2_left = plan_xy(216,634)[0]
+b2_right = b2_left + 39.59
+b2_tip = plan_xy(267,442)
+b2_right_front = (b2_right,rear+63.69)
+b2_left_front = (b2_left,plan_xy(216,509)[1])
+b2_outline = [(b2_left,rear),(b2_right,rear),b2_right_front,b2_tip,b2_left_front]
+
+def wall_strip(name, material, a, b, offset, depth, base, height):
+    """Extrude a band along a facade, with positive offset facing the court."""
+    dx,dz=b[0]-a[0],b[1]-a[1]
+    length=math.hypot(dx,dz)
+    nx,nz=-dz/length,dx/length
+    def point(p,t):
+        return (p[0]+nx*t,p[1]+nz*t)
+    solid(name,material,[point(a,offset-depth),point(b,offset-depth),
+                         point(b,offset),point(a,offset)],base,base+height)
+
+name="Building_2"
+solid(name,"wall",b2_outline,0,21.5)
+solid(name,"roof",b2_outline,21.5,22)
+for i,(a,b) in enumerate([(b2_left_front,b2_tip),(b2_tip,b2_right_front)],1):
+    bay=f"{name}_Frontage_{i}"
+    dx,dz=b[0]-a[0],b[1]-a[1]
+    def along(frac):
+        return (a[0]+dx*frac,a[1]+dz*frac)
+    wall_strip(bay,"wall",a,b,.08,1.1,0,28)
+    wall_strip(bay,"stone",a,b,.14,1.2,19.25,8.4)
+    wall_strip(bay,"cornice",a,b,.68,2,27.55,.45)
+    wall_strip(bay,"stone",a,b,.32,1.4,19.05,.32)
+    for left,right in [(.07,.40),(.46,.60),(.66,.93)]:
+        wall_strip(bay,"frame",along(left),along(right),.25,.22,.18,10.3)
+        wall_strip(bay,"glass",along(left+.012),along(right-.012),.28,.10,.38,7.25)
+        wall_strip(bay,"glass",along(left+.012),along(right-.012),.28,.10,7.82,2.4)
+        wall_strip(bay,"frame",along((left+right)/2),along((left+right)/2+.008),.36,.12,.38,9.9)
+        wall_strip(bay,"metal",along(left-.006),along(right+.006),3.1,3.2,10.6,.42)
+    wall_strip(bay,"curb",a,b,6,6.2,0,.25)
+# The shell plan marks a lower metal patio cover between the buildings.
+gap=b1_left-b2_right
+box("Patio_cover","metal",b2_right+.6,rear+5,gap-1.2,54,10.75,.36)
+for z in [rear+6,rear+57]:
+    box("Patio_cover","frame",b2_right+1,z,.32,.32,0,10.75)
+    box("Patio_cover","frame",b1_left-1.3,z,.32,.32,0,10.75)
+def build_main_shell():
+    name,x,w,d,bays="Building_1",b1_left,174.12,62.47,8
     front=10
     left=x
-    plan=[(x,front-d),(x+w,front-d),(x+w,front),(x+20,front),(x,front-12)] if name=="Building_2" else [(x,front-d),(x+w,front-d),(x+w,front),(x,front)]
+    plan=[(x,front-d),(x+w,front-d),(x+w,front),(x,front)]
     solid(name,"wall",plan,0,17)
     solid(name,"cornice",plan,17,17.8)
     solid(name,"roof",plan,17.8,18)
-    if name=="Building_2": left=x+20
     width=(x+w-left)/bays
     box(name,"curb",left-1,front+.2,x+w-left+2,7.15,0,.35)
     for i in range(bays):
         bay=f"{name}_Frontage_{i+1}"
         start=left+i*width
         kind=i%3
-        height=(17.4,19.4,20.2)[kind]
+        height=(28,28,22,26,26,22,28,28)[i]
         box(bay,"wall",start,front-1.5,width,1.6,0,height)
         panel(bay,("elevation_a","elevation_b","elevation_c")[kind],start,front+.14,width,height)
         box(bay,"cornice",start-.12,front-.95,width+.24,1.45,height,.24)
@@ -103,16 +168,29 @@ for name,x,w,d,bays in [("Building_1",-82.4,174.12,63.47,8),("Building_2",-133.6
         box(name,"roof",px-.12,front-d*.60-.12,4.74,3.24,19.35,.2)
         for j in range(5):
             box(name,"frame",px+.35+j*.72,front-d*.60+.2,.26,2.5,19.55,.05)
+build_main_shell()
+
+# Roof joints and perimeter flashing follow the angled shell rather than filling
+# its pointed end with a rectangular roof. Draw all joints inside the outline.
+for n in range(1,11):
+    fx=b2_left+n*(b2_right-b2_left)/11
+    a,b=(b2_left_front,b2_tip) if fx<b2_tip[0] else (b2_tip,b2_right_front)
+    edge=a[1]+(b[1]-a[1])*(fx-a[0])/(b[0]-a[0])
+    box("Building_2","seam",fx,rear+.5,.065,edge-rear-1.35,22,.025)
+for a,b in zip(b2_outline,b2_outline[1:]+b2_outline[:1]):
+    wall_strip("Building_2","cornice",a,b,.12,.55,22,.45)
+for n in range(1,35):
+    box("Building_1","seam",b1_left+n*5,rear+.6,.065,62,18,.025)
 # Three double/single-loaded parking runs with a shared circulation aisle.
-for count,x,z in [(14,-43,18),(15,-39,59),(15,-39,77)]:
+for count,x,z in [(14,-36,17.2),(15,-37.6,59.2),(15,-37.6,77.2)]:
     for i in range(count+1):
-        box("Parking","stripe",x+i*8.4,z,.32,16,.015,.035)
-for count,x,z in [(8,97,-52),(10,147,-16)]:
+        box("Parking","stripe",x+i*9,z,.32,17.9,.015,.035)
+for count,x,z in [(8,97,-52),(10,138,-16)]:
     for i in range(count+1):
-        box("Parking","stripe",x,z+i*8.4,16,.32,.015,.035)
+        box("Parking","stripe",x,z+i*9,17.8,.32,.015,.035)
 for i in range(5):
     box("Parking","stripe",-95+i*8.4,18,.32,16,.015,.035)
-for x,z in [(-43,76),(90,76),(-117,37),(-46,33),(92,27)]:
+for x,z in [(-45,77),(104,77),(-112,45),(100,27)]:
     oval("Islands","curb",x,z,4.3,8,0,.4)
     oval("Islands","grass",x,z,3.9,7.5,.4,.3)
     oval("Trees","bark",x,z,.55,.55,.6,5.3)
@@ -154,7 +232,7 @@ for i,(x,z) in enumerate([(-35,25),(22,25),(72,25),(-27,64),(45,64),(65,81),(-14
         box(name,"silver",x+side-.48,z+6.91,.96,.19,1.84,.3)
 # Painted access aisle and wheel stops at the storefront-side row.
 for i in range(14):
-    box("Parking","curb",-43+(i+.5)*8.4-2.4,18.8,4.8,.65,0,.35)
+    box("Parking","curb",-36+(i+.5)*9-2.4,18.8,4.8,.65,0,.35)
 for i in range(6):
     x,z=-47.7,19+i*2.35
     solid("Parking","blue",[(x,z),(x+.28,z),(x+7.7,z+2.6),(x+7.42,z+2.6)],.045,.06)
@@ -168,7 +246,7 @@ def ribbon(name,material,a,b,width,y,depth):
     solid(name,material,[(a[0]+nx,a[1]+nz),(b[0]+nx,b[1]+nz),(b[0]-nx,b[1]-nz),(a[0]-nx,a[1]-nz)],y,y+depth)
 
 # Schematic road context, aligned to the traced frontage and driveway on sheet 38.
-junction=(-54,157)
+junction=(-30,191)
 box("Surroundings","grass",-730,-600,1460,1250,-1.3,.60)
 def road(name,direction,width):
     dx,dz=direction
@@ -182,9 +260,9 @@ def road(name,direction,width):
                 ribbon(name,material,pos(start,side*offset),pos(end,side*offset),.32,-.44,.025)
     return pos
 colors.update(yellow="ceac4f",signal="393e3c",green="538363")
-hwy=road("SH_205",(1,.085),34)
+hwy=road("SH_205",(1,.103),34)
 farm=road("FM_550",(.77,1),27)
-ribbon("SH_205","asphalt",plan_xy(866,203),hwy((plan_xy(866,203)[0]-junction[0])*math.hypot(1,.085),0),26,-.42,.43)
+ribbon("SH_205","asphalt",plan_xy(866,203),hwy((plan_xy(866,203)[0]-junction[0])*math.hypot(1,.103),0),26,-.42,.43)
 # Two adjacent-property connections at the far end and eastern side of the drive.
 for a,b in [((128,-59),(128,-112)),((151,101),(220,101))]:
     ribbon("Shared_access","asphalt",a,b,22,-.42,.42)
@@ -232,17 +310,10 @@ for material,tile_height in [("wall",16),("stone",48),("asphalt",0),("roof",0)]:
     images.append(dict(bufferView=len(views)-1,mimeType="image/png"))
     textures.append(dict(source=len(images)-1))
     materials[list(colors).index(material)]["pbrMetallicRoughness"]["baseColorTexture"]={"index":len(textures)-1}
-# Rectify three actual shop bays from the approved court rendering. Coordinates
-# reference a 900 x 506 proof, then scale to the full asset before resampling.
-reference=Image.open(target.parent/"court.webp").convert("RGB")
-for material,quad in [
-    ("elevation_a",[(87,156),(85,344),(246,339),(247,177)]),
-    ("elevation_b",[(256,158),(252,339),(398,335),(400,181)]),
-    ("elevation_c",[(506,174),(503,332),(598,330),(599,191)])]:
-    corners=tuple(value for x,y in quad for value in (x*reference.width/900,y*reference.height/506))
-    patch=reference.transform((384,384),Image.Transform.QUAD,corners,Image.Resampling.BICUBIC)
-    buf=io.BytesIO();patch.save(buf,format="JPEG",quality=91)
-    data=buf.getvalue();views.append(dict(buffer=0,byteOffset=len(blob),byteLength=len(data)))
+# Independent storefront textures from the approved architectural rendering.
+for material in ("elevation_a","elevation_b","elevation_c"):
+    data=(Path(__file__).parent/"flagship-materials"/(material+".jpg")).read_bytes()
+    views.append(dict(buffer=0,byteOffset=len(blob),byteLength=len(data)))
     blob.extend(data);blob.extend(b"\0"*(-len(blob)%4))
     images.append(dict(bufferView=len(views)-1,mimeType="image/jpeg"))
     textures.append(dict(source=len(images)-1))
@@ -251,7 +322,11 @@ for name in dict.fromkeys(n for n,m in parts):
     primitives=[]
     for (part,material),points in parts.items():
         if part!=name:continue
-        coords=[(x*.023,y*.023,z*.023) for x,y,z in points]
+        # Plan +x runs right on paper, +z toward the top. With Y up that
+        # basis needs a reflection when exporting to right-handed glTF.
+        order=[j for i in range(0,len(points),3) for j in (i,i+2,i+1)]
+        points=[points[j] for j in order]
+        coords=[(-x*.023,y*.023,z*.023) for x,y,z in points]
         start=len(blob)
         for xyz in coords:blob.extend(struct.pack("<3f",*xyz))
         views.append(dict(buffer=0,byteOffset=start,byteLength=len(blob)-start,target=34962))
@@ -265,7 +340,8 @@ for name in dict.fromkeys(n for n,m in parts):
             axis=max(range(3),key=lambda j:abs(normal[j]))
             for j,(x,y,z) in enumerate((a,b,c)):
                 u,v=((z,y),(x,z),(x,y))[axis]
-                uv = facade_uv[name,material][i+j] if (name,material) in facade_uv else (u/18,-v/18) if material=="asphalt" else (u/6,-v/6)
+                uv = facade_uv[name,material][order[i+j]] if (name,material) in facade_uv else (u/18,-v/18) if material=="asphalt" else (u/6,-v/6)
+                if (name,material) in facade_uv: uv=(1-uv[0],uv[1])
                 blob.extend(struct.pack("<2f",*uv))
         views.append(dict(buffer=0,byteOffset=uv_start,byteLength=len(blob)-uv_start,target=34962))
         accessors.append(dict(bufferView=len(views)-1,componentType=5126,count=len(coords),type="VEC2"))
