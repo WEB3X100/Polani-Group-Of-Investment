@@ -1,11 +1,56 @@
 import { flagshipPath } from './flagship.mjs';
 
-// Connect the local scale model to the existing R3F viewer without replacing its
-// waypoint controller, pointer tilt, transition easing or day/night slider.
+// The wider orbit keeps each reference waypoint's subject, tilt and transition.
 function flagshipComponents(React, useGLTF, useFrame, useThree, detailPath) {
   const h = React.createElement;
   const shells = [{ id: 'Building_1', name: 'Building 1', area: '11,000 SF' },
     { id: 'Building_2', name: 'Building 2', area: '2,500 SF' }];
+  // Google Maps public place pins. Distances are straight-line from SH 205 / FM 550.
+  const places = [
+    ['Seven_Eleven','7-Eleven','Convenience & fuel',32.84914,-96.38557,'ChIJk-HgCdFVSYYR0qCCJwn-Gx4'],
+    ['Republic_Coffee','1776 Republic Coffee','Village of Chisholm · Suite 101',32.8478867,-96.3869251,'ChIJgTrZbJFVSYYRX-y9R4ovg2Y'],
+    ['Village_of_Chisholm','Village of Chisholm','Neighborhood retail',32.847501,-96.3870175,'ChIJYS5RC85VSYYRG8DLXzHIgeU'],
+    ['Fire_Department','McLendon-Chisholm Fire Department','Public safety',32.8371426,-96.399413,'ChIJtajq1OxRSYYRByihm3LkgIk'],
+    ['City_Hall','McLendon-Chisholm City Hall','City services',32.8367652,-96.4000549,'ChIJ6aX4Ka5USYYRrQ7vlgjBVVM']
+  ].map(([id,name,type,lat,lon,placeId]) => {
+    const north=(lat-32.849045)*69.0, east=(lon+96.386086)*69.17*Math.cos(32.849045*Math.PI/180);
+    const direction=['N','NE','E','SE','S','SW','W','NW'][(Math.round(Math.atan2(east,north)*4/Math.PI)+8)%8];
+    return {id,name,type,direction,distance:Math.hypot(east,north),
+      url:'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(name+', McLendon-Chisholm TX')+'&query_place_id='+placeId};
+  }).filter(place=>place.distance<=1.5).sort((a,b)=>a.distance-b.distance);
+  function Nearby({selected,setSelected,covered}) {
+    const container=React.useRef(null), toggle=React.useRef(null);
+    React.useEffect(()=>{
+      if(covered) setSelected(null);
+    },[covered,setSelected]);
+    React.useEffect(()=>{
+      if(!selected) return;
+      function outside(event) {
+        if(!container.current?.contains(event.target)) setSelected(null);
+      }
+      function escape(event) {
+        if(event.key==='Escape') {setSelected(null);toggle.current?.focus();}
+      }
+      document.addEventListener('pointerdown',outside);
+      document.addEventListener('keydown',escape);
+      return ()=>{ document.removeEventListener('pointerdown',outside);document.removeEventListener('keydown',escape); };
+    },[selected,setSelected]);
+    if(covered) return null;
+    return h('aside',{className:'flagship-nearby',ref:container,'aria-label':'Around McLendon-Chisholm'},
+      h('button',{type:'button',className:'flagship-nearby-toggle menu',ref:toggle,
+        'aria-controls':'flagship-nearby-list','aria-expanded':!!selected,
+        onClick:()=>setSelected(selected?null:'all')},
+        h('span',{'aria-hidden':true,className:'flagship-map-dot'}),'Nearby places'),
+      selected && h('section',{id:'flagship-nearby-list',className:'flagship-nearby-panel','data-lenis-prevent':true},
+        h('h2',{className:'heading-3'},'Around the crossroads'),
+        h('p',null,'Within 1.5 miles of SH 205 and FM 550, measured in a straight line.'),
+        h('ul',null,places.map(place=>h('li',{key:place.id,'data-selected':selected===place.id},
+          h('a',{href:place.url,target:'_blank',rel:'noopener noreferrer','aria-label':place.name+' on Google Maps'},
+            h('span',null,h('strong',null,place.name),h('small',null,place.type)),
+            h('span',{className:'flagship-distance'},place.distance.toFixed(2)+' mi '+place.direction+' ↗'))))),
+        h('a',{className:'flagship-utilities',href:'https://mclendon-chisholm.com/new-resident-information',target:'_blank',rel:'noopener noreferrer'},'City utility contacts ↗'),
+        h('small',{className:'flagship-aerial-credit'},'Places on Google Maps · Aerial imagery: USDA NAIP / USGS. Neighboring buildings are illustrative.')));
+  }
   function useFilter() {
     const [ids, setIds] = React.useState(shells.map(shell => shell.id));
     return { filteredIds: new Set(ids), filtersProps: { ids, setIds } };
@@ -28,13 +73,14 @@ function flagshipComponents(React, useGLTF, useFrame, useThree, detailPath) {
       h('a', {className:'link',href:detailPath}, 'View flagship project →'),
       h('a', {className:'link',href:'/en/contact?project=mclendon-chisholm'}, 'Submit an inquiry →'));
   }
-  function Scene({ filteredIds, onSelect, retail, dayProgress }) {
+  function Scene({ filteredIds, onSelect, onNearby, retail, dayProgress }) {
     const { scene } = useGLTF('/__polani/flagship/center.glb');
     const renderer = useThree(state => state.gl);
     const atmosphere = React.useMemo(() => ({
       clock: {value: 0}, breeze: {value: 1}, dusk: {value: 0}
     }), []);
     const fill = React.useRef(null);
+    const haze = React.useRef(null);
     React.useLayoutEffect(() => {
       const media = window.matchMedia('(prefers-reduced-motion: reduce)');
       const syncMotion = () => { atmosphere.breeze.value = media.matches ? 0 : 1; };
@@ -42,6 +88,7 @@ function flagshipComponents(React, useGLTF, useFrame, useThree, detailPath) {
       media.addEventListener('change', syncMotion);
       const materials = new Set();
       scene.traverse(mesh => { if (mesh.isMesh) materials.add(mesh.material); });
+      const turf = Array.from(materials).find(m=>m.name==='grass')?.map;
       const restore = [];
       const anisotropy = Math.min(4,renderer.capabilities.getMaxAnisotropy());
       for (const material of materials) {
@@ -51,7 +98,7 @@ function flagshipComponents(React, useGLTF, useFrame, useThree, detailPath) {
         }
         const kind = material.name;
         const leaf = kind === 'oak', grass = kind === 'grass_blade' || kind === 'gold_grass';
-        if (!leaf && !grass && kind !== 'grass' && kind !== 'lamp' && kind !== 'glass') continue;
+        if (!leaf && !grass && kind !== 'grass' && kind !== 'aerial' && kind !== 'lamp' && kind !== 'glass') continue;
         const previous = material.onBeforeCompile;
         const key = material.customProgramCacheKey;
         material.customProgramCacheKey = () => 'polani-atmosphere-' + kind;
@@ -66,14 +113,24 @@ function flagshipComponents(React, useGLTF, useFrame, useThree, detailPath) {
                 'float phase = dot(position.xz,vec2(1.17,0.73));' +
                 'float gust = sin(phase+polaniClock*1.08)+0.33*sin(phase*2.3-polaniClock*1.57);' +
                 'transformed.xz += vec2(0.011,0.0038)*gust*polaniWind*'+weight+';');
-          } else if (kind === 'grass') {
+          } else if (kind === 'grass' || kind === 'aerial') {
             // Break up repetition across the pasture. Geometry is exported in
             // site coordinates, so both sides of a parcel seam use the same tint.
             shader.vertexShader = 'varying vec2 polaniTerrain;\n' +
               shader.vertexShader.replace('#include <begin_vertex>',
                 '#include <begin_vertex>\npolaniTerrain = position.xz;');
+            let surface = '';
+            if (kind === 'aerial' && turf) {
+              shader.uniforms.polaniTurf={value:turf};
+              shader.fragmentShader='uniform sampler2D polaniTurf;\n'+shader.fragmentShader;
+              // Resolve grass grain in the foreground. The aerial supplies the
+              // large fields, roads and canopy patterns at neighborhood scale.
+              surface='vec3 sward=texture2D(polaniTurf,polaniTerrain/0.299).rgb;' +
+                'float nearSite=1.0-smoothstep(4.5,16.0,length(polaniTerrain));' +
+                'diffuseColor.rgb=mix(diffuseColor.rgb,sward*(0.8+diffuseColor.g),0.78*nearSite);';
+            }
             shader.fragmentShader = 'varying vec2 polaniTerrain;\n' +
-              shader.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>\n' +
+              shader.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>\n' +surface+
                 'float field = sin(dot(polaniTerrain,vec2(0.78,1.19))' +
                 '+0.75*sin(polaniTerrain.x*0.44))*cos(polaniTerrain.y*0.93);' +
                 'diffuseColor.rgb *= vec3(1.0) + field*vec3(0.09,0.073,0.045);');
@@ -104,6 +161,10 @@ function flagshipComponents(React, useGLTF, useFrame, useThree, detailPath) {
       const target = twilight*twilight*(3-2*twilight);
       atmosphere.dusk.value += (target-atmosphere.dusk.value)*(1-Math.exp(-dt*6));
       if (fill.current) fill.current.intensity = 1.05-.85*atmosphere.dusk.value;
+      if (haze.current) {
+        const daylight=1-atmosphere.dusk.value;
+        haze.current.color.setRGB(.09+.55*daylight,.10+.62*daylight,.105+.65*daylight);
+      }
     });
     React.useEffect(() => {
       for (const shell of shells) {
@@ -159,6 +220,8 @@ function flagshipComponents(React, useGLTF, useFrame, useThree, detailPath) {
       while (object) {
         const match = /^(Building_[12])(?:_Frontage_([0-9]+))?$/.exec(object.name);
         if (match) return { ...shells.find(shell => shell.id === match[1]), frontage: match[2], target: object.name };
+        const place = places.find(place=>place.id===object.name);
+        if(place) return {place,target:object.name};
         object = object.parent;
       }
     }
@@ -177,7 +240,8 @@ function flagshipComponents(React, useGLTF, useFrame, useThree, detailPath) {
       const element = hint.current;
       if (!element) return;
       if (changed || element.hidden) {
-        element.textContent = target.name + (target.frontage ? ' · Storefront '+target.frontage : '') + ' · Divisible retail shell. Potential uses include food, services and fitness. Ask leasing for current availability.';
+        element.textContent = target.place ? target.place.name+' · '+target.place.type :
+          target.name + (target.frontage ? ' · Storefront '+target.frontage : '') + ' · Divisible retail shell. Potential uses include food, services and fitness. Ask leasing for current availability.';
         element.hidden = false;
         hintSize.current = [element.offsetWidth,element.offsetHeight];
       }
@@ -186,11 +250,12 @@ function flagshipComponents(React, useGLTF, useFrame, useThree, detailPath) {
       const y = Math.max(8,Math.min(event.clientY+14,innerHeight-height-8));
       element.style.transform = 'translate3d('+x+'px,'+y+'px,0)';
     }
-    return h('group', null, h('hemisphereLight', { ref:fill, intensity: 1.05, color:'#fff6df', groundColor:'#817b70' }),
-      h('primitive', {object:scene,onClick:event=>{const shell=hit(event.object);if(shell){event.stopPropagation();clear();onSelect(shell);}},
+    return h(React.Fragment, null,h('fog',{attach:'fog',ref:haze,args:['#c7d1cb',15,104]}),
+      h('hemisphereLight', { ref:fill, intensity: 1.05, color:'#fff6df', groundColor:'#817b70' }),
+      h('primitive', {object:scene,onClick:event=>{const target=hit(event.object);if(target){event.stopPropagation();clear();if(target.place)onNearby(target.place.id);else onSelect(target);}},
       onPointerMove:move,onPointerOut:clear}));
   }
-  return { Scene, Panel, Filters, useFilter };
+  return { Scene, Panel, Filters, useFilter, Nearby };
 }
 
 export function integrateFlagshipExplorer(script) {
@@ -198,8 +263,11 @@ export function integrateFlagshipExplorer(script) {
   const start = script.indexOf('(0,F.jsx)(eW,{selectedId:n');
   const end = script.indexOf('(0,F.jsx)(sA,{})', start);
   if (start < 0 || end < 0) throw Error('Unexpected explorer scene structure');
-  return (script.slice(0,start) + '(0,F.jsx)(flagship.Scene,{filteredIds:P,onSelect:y,retail:c==="retail",dayProgress:h}),' + script.slice(end))
-    .replace('function sI(){', 'const flagship=('+flagshipComponents.toString()+')(N,eh.f,j.f,V.f,'+JSON.stringify(flagshipPath)+');function sI(){')
+  return (script.slice(0,start) + '(0,F.jsx)(flagship.Scene,{filteredIds:P,onSelect:y,onNearby:setNearbyPlace,retail:c==="retail",dayProgress:h}),' + script.slice(end))
+    .replace('function sI(){', 'const flagship=('+flagshipComponents.toString()+')(N,eh.f,j.f,V.f,'+JSON.stringify(flagshipPath)+');const districtOrbit=sD.map(({position,lookAt})=>({lookAt,position:position.map((p,i)=>lookAt[i]+(p-lookAt[i])*1.24)}));function sI(){const [nearbyPlace,setNearbyPlace]=N.useState(null);')
+    .replace('(0,F.jsx)(sR,{startIndex:3,index:a,onIndexChange:i})','(0,F.jsx)(sR,{waypoints:districtOrbit,startIndex:3,index:a,onIndexChange:i})')
+    .replace('V,(0,F.jsx)(sB,{activeIndex:a,onSelect:i})','V,(0,F.jsx)(sB,{activeIndex:a,onSelect:i}),(0,F.jsx)(flagship.Nearby,{selected:nearbyPlace,setSelected:setNearbyPlace,covered:z})')
+    .replaceAll('(0,F.jsx)(sA,{})','(0,F.jsx)(sA,{y:16,domeHeight:12,opacity:.28})')
     .replaceAll('{filteredIds:P,filtersProps:B}=sl()', '{filteredIds:P,filtersProps:B}=flagship.useFilter()')
     .replaceAll('(0,F.jsx)(aO,{space:w,onClose:G})', '(0,F.jsx)(flagship.Panel,{space:w,onClose:G})')
     .replace('(0,F.jsx)(sn.U,{className:"h-full justify-between",is3d:!0,...i})','(0,F.jsx)(flagship.Filters,i)')

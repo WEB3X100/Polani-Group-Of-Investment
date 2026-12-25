@@ -1,6 +1,6 @@
 """Build the illustrative McLendon scene, using feet for layout and explorer units for output."""
 import io, json, math, random, struct
-from PIL import Image
+from PIL import Image, ImageDraw, ImageFont
 from flagship_finishes import FINISH, TILE_FEET, material_tiles
 from pathlib import Path
 from collections import defaultdict
@@ -13,7 +13,7 @@ colors.update(metal="4a4844", seam="968b7e", blue="6f97b0", soil="635645",
               leaves="687047", leaves_light="899058", tire="292929", silver="b4b7b2",
               car_white="deded5", car_slate="586773", car_gray="86847d", shade="49443f", rubber="343537", reflection="66777b")
 colors.update(oak="f2f1e4", ground_shadow="ffffff", wood="ac8861", grass_blade="949565",
-              linen="b49a77", lamp="f4d7a4", pot="baad96", gravel="bcb29d", sage="808768", blooms="aca1ac", gold_grass="b3a077", field_edge="dedbcc")
+              linen="b49a77", lamp="f4d7a4", pot="baad96", gravel="bcb29d", sage="808768", blooms="aca1ac", gold_grass="b3a077")
 parts = defaultdict(list)
 facade_uv = defaultdict(list)
 
@@ -481,80 +481,225 @@ def ribbon(name,material,a,b,width,y,depth):
     nx,nz=-dz/length*width/2,dx/length*width/2
     solid(name,material,[(a[0]+nx,a[1]+nz),(b[0]+nx,b[1]+nz),(b[0]-nx,b[1]-nz),(a[0]-nx,a[1]-nz)],y,y+depth)
 
-# Schematic road context, aligned to the traced frontage and driveway on sheet 38.
-junction=(-30,191)
-box("Surroundings","grass",-730,-600,1460,1250,-1.3,.60)
-def road(name,direction,width):
-    dx,dz=direction
-    length=math.hypot(dx,dz);dx/=length;dz/=length
-    def pos(along, across):
-        return (junction[0]+along*dx-across*dz,junction[1]+along*dz+across*dx)
-    ribbon(name,"asphalt",pos(-680,0),pos(680,0),width,-.63,.15)
-    for side in [-1,1]:
-        for offset,material in [(.42,"yellow"),(width*.5-1.1,"stripe")]:
-            for start,end in [(-680,-28),(28,680)]:
-                ribbon(name,material,pos(start,side*offset),pos(end,side*offset),.32,-.44,.025)
-    return pos
-colors.update(yellow="ceac4f",signal="393e3c",green="538363")
-hwy=road("SH_205",(1,.103),34)
-farm=road("FM_550",(.77,1),27)
-ribbon("SH_205","asphalt",plan_xy(866,203),hwy((plan_xy(866,203)[0]-junction[0])*math.hypot(1,.103),0),26,-.42,.43)
-# Two adjacent-property connections at the far end and eastern side of the drive.
+# The aerial is USDA NAIP via the USGS National Map, north-up, 4,200 ft square
+# around the SH 205 / FM 550 intersection (-96.386086, 32.849045). The plan's
+# rear baseline runs S 60°57' E. All geometry below is off-parcel context.
+aerial_file=Path(__file__).parent/"flagship-materials/junction-naip.jpg"
+junction=(-167,177)
+bearing=math.radians(119.05)
+def from_map(px,py):
+    east=(px-450)*4200/900
+    north=(450-py)*4200/900
+    return (junction[0]+east*math.sin(bearing)+north*math.cos(bearing),
+            junction[1]-east*math.cos(bearing)+north*math.sin(bearing))
+
+colors.update(aerial="ffffff", destination_sign="ffffff", prairie="9a9b79", siding="c2b8a8",
+              shingle="72716a", clay="877867", yellow="ceac4f", signal="393e3c", green="538363")
+box("Outer_plain","prairie",-6400,-6400,12800,12800,-2,.6)
+# UVs are supplied in the importer's mirrored X convention.
+quad=[(*from_map(i,j),u,v) for i,j,u,v in
+      [(0,0,1,0),(900,0,0,0),(900,900,0,1),(0,900,1,1)]]
+for k in (0,1,2,0,2,3):
+    x,z,u,v=quad[k]
+    parts["Crossroads_aerial","aerial"].append((x,-.72,z))
+    facade_uv["Crossroads_aerial","aerial"].append((u,v))
+
+def roadside(a,b,distance,side):
+    dx,dz=b[0]-a[0],b[1]-a[1]
+    length=math.hypot(dx,dz)
+    return (a[0]+(distance*dx-side*dz)/length,
+            a[1]+(distance*dz+side*dx)/length)
+
+def road(name,pixels,width):
+    points=[from_map(*p) for p in pixels]
+    for a,b in zip(points,points[1:]):
+        span=math.dist(a,b)
+        ribbon(name,"gravel",a,b,width+3,-.68,.075)
+        ribbon(name,"asphalt",a,b,width,-.58,.09)
+        # Stop pavement markings short of the signalized crossing.
+        start=29 if a==junction else 0
+        end=span-(29 if b==junction else 0)
+        for sign in (-1,1):
+            for offset,finish in ((.45,"yellow"),(width/2-.95,"stripe")):
+                ribbon(name,finish,roadside(a,b,start,sign*offset),
+                       roadside(a,b,end,sign*offset),.29,-.46,.025)
+    return points
+
+highway=road("SH_205",[(0,247),(193,332),(325,391),(450,450),(522,484),
+                       (625,541),(702,596),(776,656),(900,781)],36)
+farm=road("FM_550",[(0,893),(111,785),(163,689),(205,638),(335,554),
+                    (388,507),(450,450),(548,345),(663,221),(799,77),(900,0)],27)
+# Join the approved access throat to the actual highway centerline.
+entry=plan_xy(866,145)
+a,b=highway[3:5]
+dx,dz=b[0]-a[0],b[1]-a[1]
+fraction=((entry[0]-a[0])*dx+(entry[1]-a[1])*dz)/(dx*dx+dz*dz)
+ribbon("SH_205","asphalt",entry,(a[0]+fraction*dx,a[1]+fraction*dz),26,-.43,.46)
+def driveway(name,entry,road_points,width):
+    # Terminate at the nearest point on the road, including curved segments.
+    options=[]
+    for a,b in zip(road_points,road_points[1:]):
+        dx,dz=b[0]-a[0],b[1]-a[1]
+        t=max(0,min(1,((entry[0]-a[0])*dx+(entry[1]-a[1])*dz)/(dx*dx+dz*dz)))
+        p=(a[0]+t*dx,a[1]+t*dz)
+        options.append((math.dist(p,entry),p))
+    endpoint=min(options)[1]
+    ribbon(name,"asphalt",entry,endpoint,width,-.59,.09)
+
+subdivision=[from_map(*p) for p in [(335,554),(361,601),(379,626),(408,645),(469,673),
+                                    (533,712),(600,747),(674,801),(737,868),(757,900)]]
+for a,b in zip(subdivision,subdivision[1:]):
+    ribbon("Cattle_Barron_Drive","curb",a,b,26,-.67,.07)
+    ribbon("Cattle_Barron_Drive","asphalt",a,b,24,-.59,.09)
 for a,b in [((128,-59),(128,-112)),((151,101),(220,101))]:
     ribbon("Shared_access","asphalt",a,b,22,-.42,.42)
-for x,z in [hwy(-22,23),hwy(23,-22)]:
-    oval("Signals","frame",x,z,.45,.45,-.5,18)
-    box("Signals","signal",x-7,z-.2,7.2,.35,16.4,.4)
-    box("Signals","signal",x-7,z-.45,1.3,.85,13.8,2.9)
-    box("Signals","green",x-6.8,z+.40,.85,.12,14,.6)
-# Surrounding properties are contextual massing. No planned neighbor is depicted as open.
-for x,z,w,d in [(-223,190,42,23),(-235,-118,63,25),(-365,315,34,20),(299,322,48,25)]:
-    box("Neighboring_sites","asphalt",x-12,z-16,w+24,d+32,-.68,.12)
-    box("Neighboring_sites","stone",x,z,w,d,-.53,10)
-    box("Neighboring_sites","roof",x-.5,z-.5,w+1,d+1,9.47,.6)
+for direction in (-1,1):
+    x,z=roadside(junction,highway[4],direction*25,direction*25)
+    oval("Signals","frame",x,z,.5,.5,-.5,19)
+    box("Signals","frame",x-9,z-.2,9.2,.4,18,.4)
+    box("Signals","signal",x-9,z-.45,1.35,.9,15.25,2.9)
+    box("Signals","green",x-8.8,z+.40,.86,.12,15.45,.62)
+
+# Massing at the three nearby business pins. Elevations and storefront fit-outs
+# are illustrative; public listings identify the destinations.
+def retail_context(name,px,py,w,d,h,units,tenant=None):
+    cx,cz=from_map(px,py)
+    x,z=cx-w/2,cz-d/2
+    box(name,"asphalt",x-14,z-10,w+28,d+62,-.67,.19)
+    box(name,"curb",x-5,z-2,w+10,d+10,-.48,.45)
+    box(name,"wall",x,z,w,d,-.03,h)
+    box(name,"roof",x-.36,z-.36,w+.72,d+.72,h-.03,.42)
+    box(name,"cornice",x-.4,z+d-.1,w+.8,.65,h+.34,.38)
+    for i in range(units):
+        start=x+w*i/units
+        bay=w/units
+        frontage=tenant if tenant and i>=units-2 else name
+        box(frontage,"glass",start+1.6,z+d-.05,bay-3.2,.24,.38,8.1)
+        box(frontage,"frame",start+bay*.48,z+d,.3,.27,.38,8.1)
+        box(frontage,"metal",start+.8,z+d-.25,bay-1.6,3.3,9.3,.42)
+        box(name,"stone",start+.1,z+d-.16,.85,.9,-.02,h+.2)
     for i in range(int(w//10)):
-        box("Neighboring_sites","glass",x+2+i*10,z+d,6,.13,.25,6.5)
-    box("Neighboring_sites","metal",x-.25,z+d,w,2.4,7.25,.32)
-# Gravel shoulders below the pavement follow the full length of the two roads.
-for pos,width in ((hwy,34),(farm,27)):
-    for sign in (-1,1):
-        for low,high in [(-675,-27),(27,675)]:
-            ribbon("Shoulders","gravel",pos(low,sign*(width/2+.8)),
-                   pos(high,sign*(width/2+.8)),1.65,-.66,.095)
-# Low rural fencing on the far side of the highway, interrupted at the junction.
-for low,high in [(-340,-53),(60,310)]:
-    for t in range(low,high,12):
-        px,pz=hwy(t,40)
-        box("Fence","wood",px-.21,pz-.21,.42,.42,-.68,4.25)
-    for level in (1.05,2.6):
-        ribbon("Fence","wood",hwy(low,40),hwy(t,40),.18,level,.28)
-for n in range(50):
-    rng=random.Random(490+n)
-    x=rng.uniform(-455,460);z=rng.choice([rng.uniform(-275,-147),rng.uniform(300,460)])
-    if abs(x-junction[0]-(z-junction[1])*.77)<36: continue
-    oak("Landscape",x,z,-.64,rng.uniform(17,29),n,False)
-# One irregular distant tree belt anchors the horizon from the parking court.
-for i in range(36):
-    rng=random.Random(2100+i)
-    oak("Tree_line",-540+i*30+rng.uniform(-9,9),-335+rng.uniform(-31,31),-.64,
-        rng.uniform(21,38),2100+i,False)
-# Distant trees and pastures are a low-cost horizon layer sampled from the
-# project's arrival illustration. They belong only to the full explorer.
-# Keep clear breaks where both road axes continue out of the scene.
-def horizon_point(t):
-    return (junction[0]+610*math.cos(t),junction[1]+610*math.sin(t))
-for i in range(72):
-    t0,t1=i*math.tau/72,(i+1)*math.tau/72
-    a,b=horizon_point(t0),horizon_point(t1)
-    def skyline(t):
-        clearance=min(abs(math.sin(t-math.atan2(dz,dx))) for dx,dz in [(1,.103),(.77,1)])
-        u=min(1.,clearance/.16)
-        return 2.4+(36+4*math.cos(3*t)+2*math.sin(5*t))*u*u*(3-2*u)
-    corners=[(a[0],-.74,a[1]),(b[0],-.74,b[1]),(b[0],skyline(t1),b[1]),(a[0],skyline(t0),a[1])]
-    uv=[(i/12,1),((i+1)/12,1),((i+1)/12,0),(i/12,0)]
+        box(name,"stripe",x+i*9.25,z+d+11,.28,16,-.46,.028)
+    for side in (-1,1):
+        px=cx+side*(w/2+7)
+        oval(name,"curb",px,z+d+23,3.6,7,-.46,.43)
+        oval(name,"soil",px,z+d+23,3.2,6.5,-.03,.13)
+        oak(name,px,z+d+23,.10,15,int(px),True)
+    return cx,cz
+# Stores are positioned at verified Maps pins relative to the junction.
+def pin_pixel(lat,lon):
+    return (450+(lon+96.386086)*364900*math.cos(math.radians(32.849045))*900/4200,
+            450-(lat-32.849045)*364000*900/4200)
+
+fuel=retail_context("Seven_Eleven",*pin_pixel(32.84914,-96.38557),63,37,15,4)
+fx,fz=fuel
+# Forecourt on the highway side, set back from the roadway.
+box("Seven_Eleven","asphalt",fx-54,fz-54,108,46,-.65,.19)
+box("Seven_Eleven","stone",fx-39,fz-51,78,21,13.2,1.3)
+box("Seven_Eleven","cornice",fx-39.2,fz-51.2,78.4,21.4,14.5,.48)
+for k in (-27,0,27):
+    box("Seven_Eleven","curb",fx+k-2.2,fz-47,4.4,12,-.46,.6)
+    box("Seven_Eleven","stone",fx+k-.58,fz-42,1.16,1.16,.14,13.06)
+    box("Seven_Eleven","metal",fx+k-1.4,fz-39,2.8,1.75,.14,4.9)
+village=from_map(*pin_pixel(32.847501,-96.3870175))
+coffee=from_map(*pin_pixel(32.8478867,-96.3869251))
+# The permit places the coffee shop in Suite 101 of the Village retail shell.
+# Orient the shared frontage between the center and tenant pins, facing FM 550.
+center=retail_context("Village_of_Chisholm",*pin_pixel((32.847501+32.8478867)/2,
+                      (-96.3870175-96.3869251)/2),178,57,17,8,"Republic_Coffee")
+vx=(coffee[0]-village[0])/math.dist(coffee,village)
+vz=(coffee[1]-village[1])/math.dist(coffee,village)
+def village_point(x,z):
+    return (center[0]+vx*(x-center[0])-vz*(z-center[1]),
+            center[1]+vz*(x-center[0])+vx*(z-center[1]))
+driveway("Fuel_access",(fx+44,fz-44),highway,23)
+driveway("Village_access",village_point(center[0]-72,center[1]+63),farm,22)
+for k in (-26,-4,18):
+    box("Seven_Eleven","frame",fx+k,fz-18.7,.38,.4,.22,10)
+box("Seven_Eleven","glass",fx-29,fz-18.65,58,.22,.6,8)
+box("Seven_Eleven","metal",fx-32,fz-21.4,64,3,9.1,.45)
+
+# One small atlas for wayfinding on the illustrative exteriors. Plain place
+# names, independent of the businesses' actual logos or architectural signage.
+signs=[("Seven_Eleven","7-Eleven",fx,fz-51.25,-1,27,13.0,2.8),
+       ("Republic_Coffee","1776 Republic Coffee",center[0]+67,center[1]+28.8,1,37,10.2,4.6),
+       ("Village_of_Chisholm","Village of Chisholm",center[0]-26,center[1]+28.8,1,43,11.5,5)]
+sign_atlas=Image.new("RGB",(512,192),"#423e36")
+lettering=ImageDraw.Draw(sign_atlas)
+for row,(name,title,cx,z,side,w,y,h) in enumerate(signs):
+    font=ImageFont.load_default(size=34)
+    lettering.text((256,row*64+32),title,font=font,fill="#f7edda",anchor="mm")
+    # For a camera on the positive-Z side the model's reflected X axis points left.
+    corners=[(cx+side*w/2,y,z),(cx-side*w/2,y,z),(cx-side*w/2,y+h,z),(cx+side*w/2,y+h,z)]
+    v0,v1=(row*64+1)/192,((row+1)*64-1)/192
+    coords=[(1,v1),(0,v1),(0,v0),(1,v0)]
     for k in (0,1,2,0,2,3):
-        parts["Distant_fields","field_edge"].append(corners[k])
-        facade_uv["Distant_fields","field_edge"].append(uv[k])
+        parts[name,"destination_sign"].append(corners[k])
+        facade_uv[name,"destination_sign"].append(coords[k])
+for (name,finish),vertices in parts.items():
+    if name not in ("Village_of_Chisholm","Republic_Coffee"): continue
+    for i,(x,y,z) in enumerate(vertices):
+        x,z=village_point(x,z)
+        vertices[i]=(x,y,z)
+
+# The short post-and-rail runs and roadside planting mark adjoining fields.
+for roadline,segment,side in ((farm,3,-1),(highway,2,1),(highway,5,1)):
+    a,b=roadline[segment:segment+2]
+    for t in range(24,int(math.dist(a,b))-30,12):
+        px,pz=roadside(a,b,t,side*41)
+        box("Fence","wood",px-.22,pz-.22,.44,.44,-.7,4.4)
+        for y in (.95,2.45):
+            ribbon("Fence","wood",(px,pz),roadside(a,b,t+12,side*41),.16,y,.28)
+for k in range(23):
+    rng=random.Random(610+k)
+    a,b=farm[4:6]
+    px,pz=roadside(a,b,48+9*k,19+rng.uniform(.6,7))
+    tuft("Road_verge",px,pz,-.48,rng.uniform(1.3,2.6),rng)
+
+# Roof and yard locations read from the north-up aerial. These are street-scale
+# silhouettes, not surveyed representations of individual homes.
+def house(px,py,i):
+    rng=random.Random(i+152)
+    x,z=from_map(px,py)
+    w,d=rng.uniform(43,60),rng.uniform(30,44)
+    h=rng.uniform(10,14)
+    n="Residential_roofs"
+    box(n,"siding",x-w/2,z-d/2,w,d,-.65,h)
+    def at(a,b,y): return (x+a,y,z+b)
+    a,b=w/2+1.8,d/2+1.8
+    e=[at(-a,-b,h),at(a,-b,h),at(a,b,h),at(-a,b,h)]
+    r=[at(-a+b*.73,0,h+7.6),at(a-b*.73,0,h+7.6)]
+    finish="shingle" if i%4 else "clay"
+    for face in ((e[0],e[1],r[1],r[0]),(e[2],e[3],r[0],r[1]),
+                 (e[0],r[0],e[3]),(e[1],e[2],r[1])):
+        parts[n,finish].extend(face[j] for j in ((0,1,2,0,2,3) if len(face)==4 else (0,1,2)))
+    for dw in (-.30,.29):
+        box(n,"reflection",x+dw*w-3.4,z+d/2,6.8,.2,3.3,4.8)
+for i,p in enumerate([(384,205),(414,246),(449,196),(518,260),(445,278),(474,304),(497,343),
+                      (592,228),(718,230),(721,268),(615,365),(581,400),(643,399),(638,432),
+                      (694,513),(749,536),(829,633),(864,667),(417,671),(459,697),(501,716),
+                      (543,743),(586,783),(627,813),(664,839),(413,767),(416,831),(468,828),
+                      (132,452),(164,400),(157,360),(137,489),(175,562),(89,565),(76,508),
+                      (80,414),(721,79),(691,89),(68,201),(774,36)]):
+    house(*p,i)
+
+# Sparse shelterbelts, yards and riparian stands follow canopy pixels on the
+# orthophoto. They give parallax against the flat prairie without a skyline wall.
+aerial=Image.open(aerial_file).convert("RGB").resize((900,900),Image.Resampling.LANCZOS)
+rng=random.Random(205550)
+for i in range(2200):
+    px,py=rng.uniform(4,896),rng.uniform(4,896)
+    red,green,blue=aerial.getpixel((int(px),int(py)))
+    if green<=red or green-blue<14 or red>115: continue
+    x,z=from_map(px,py)
+    if abs(x)<194 and -85<z<173: continue
+    if any(abs(x-cx)<105 and abs(z-cz)<75 for cx,cz in (fuel,village,coffee)): continue
+    height=rng.uniform(18,35)
+    # A distant crown needs only a trunk and a few crossed foliage clusters.
+    box("County_trees","bark",x-.42,z-.42,.84,.84,-.70,height*.56)
+    for j in range(5):
+        angle=j*math.tau/5+i
+        sprig("County_trees",x,height*.40,z,angle,height*.82,height*.57,height*.45)
 
 blob=bytearray(); views=[]; accessors=[]; meshes=[]; nodes=[]
 materials=[{"name":k,"pbrMetallicRoughness":{"baseColorFactor":[(int(v[i:i+2],16)/255)**2.2 for i in (0,2,4)]+[1],"metallicFactor":0,"roughnessFactor":.8},"doubleSided":True} for k,v in colors.items()]
@@ -583,13 +728,12 @@ for finish,(albedo,normal) in material_tiles():
 sample_dir=Path(__file__).parent/"flagship-materials"
 glass_texture=embedded((sample_dir/"glass.jpg").read_bytes(),"image/jpeg")
 get_material("glass")["pbrMetallicRoughness"].update(baseColorFactor=[1,1,1,1],baseColorTexture=glass_texture)
-for finish in ("oak","field_edge","ground_shadow"):
+for finish in ("oak","ground_shadow"):
     mat=get_material(finish)
     mat["alphaMode"]="BLEND" if finish=="ground_shadow" else "MASK"
     if mat["alphaMode"]=="MASK": mat["alphaCutoff"]=.42
     mat["pbrMetallicRoughness"]["baseColorTexture"]=embedded((sample_dir/(finish+".png")).read_bytes(),"image/png")
-    # The horizon repeats along its length only. Wrapping its opaque lower edge
-    # into the transparent sky produces a floating line at distant mip levels.
+    # Clamp the edges of the foliage and shadow cutouts at distant mip levels.
     textures[-1]["sampler"]=0
 
 def attribute_buffer(data, target_type, component_type, shape, count, **bounds):
@@ -678,6 +822,24 @@ def write_scene(output,scene_nodes):
                bufferViews=trimmed_views,buffers=[dict(byteLength=len(payload))],
                accessors=[dict(accessors[i],bufferView=remap_view[accessors[i]["bufferView"]]) for i in active_accessors],
                images=[dict(im,bufferView=remap_view[im["bufferView"]]) for im in images])
+    if output==target:
+        # Keep off-site imagery out of the project-detail download.
+        atlas=io.BytesIO()
+        sign_atlas.save(atlas,format="PNG")
+        scene["textures"]=list(textures)
+        scene["materials"]=list(materials)
+        for finish,data,mime in [("aerial",aerial_file.read_bytes(),"image/jpeg"),
+                                 ("destination_sign",atlas.getvalue(),"image/png")]:
+            scene["bufferViews"].append(dict(buffer=0,byteOffset=len(payload),byteLength=len(data)))
+            payload.extend(data)
+            payload.extend(b"\0"*(-len(payload)%4))
+            scene["images"].append(dict(bufferView=len(scene["bufferViews"])-1,mimeType=mime))
+            scene["textures"].append(dict(source=len(scene["images"])-1))
+            index=list(colors).index(finish)
+            mat=materials[index]
+            scene["materials"][index]=dict(mat,pbrMetallicRoughness=dict(mat["pbrMetallicRoughness"],
+                    baseColorTexture=dict(index=len(scene["textures"])-1)))
+        scene["buffers"]=[dict(byteLength=len(payload))]
     js=json.dumps(scene,separators=(",",":")).encode();js+=b" "*(-len(js)%4)
     output.write_bytes(struct.pack("<4sII",b"glTF",2,28+len(js)+len(payload))+struct.pack("<I4s",len(js),b"JSON")+js+struct.pack("<I4s",len(payload),b"BIN\0")+payload)
 

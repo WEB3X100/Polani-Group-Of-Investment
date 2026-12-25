@@ -169,3 +169,23 @@
 .flagship-model { display:block; width:100%; height:clamp(21rem,48vw,43rem); background:#fcfaf6; }
 .flagship-vendor-hint { position:fixed; z-index:9999; pointer-events:none; max-width:min(19rem,85vw); background:#fcfaf6; color:#302c26; border:1px solid #c7a463; padding:.65rem .85rem; border-radius:.45rem; font:inherit; font-size:.85rem; box-shadow:0 4px 14px #0002; }
 .tara-detail > .public-text { max-width:52rem; margin-inline:auto; padding:8.5rem 6vw 5rem; }
+.flagship-nearby { position:fixed; top:1.5rem; left:1.5rem; z-index:22; color:#373930; }
+.flagship-nearby-toggle { display:inline-flex; align-items:center; gap:.6rem; min-height:44px; padding:.65rem 1rem; border:1px solid #c5b48b; border-radius:2rem; background:#fcfaef; color:inherit; cursor:pointer; }
+.flagship-nearby-toggle:hover, .flagship-nearby-toggle[aria-expanded="true"] { background:#ede7d6; }
+.flagship-map-dot { width:.65rem; height:.65rem; border:2px solid #927044; border-radius:50% 50% 50% 0; transform:rotate(-45deg); }
+.flagship-nearby-panel { width:min(21rem,calc(100vw - 2.5rem)); max-height:calc(100dvh - 10rem); overflow:auto; overscroll-behavior:contain; margin-top:.5rem; padding:1.1rem; border-radius:1rem; background:#fcfaef; box-shadow:0 6px 24px #29251526; }
+.flagship-nearby-panel h2 { font-size:1.65rem; line-height:1.08; margin:0 0 .45rem; }
+.flagship-nearby-panel p, .flagship-aerial-credit { font-size:.78rem; line-height:1.35; }
+.flagship-nearby-panel ul { margin:.8rem 0; list-style:none; padding:0; }
+.flagship-nearby-panel li { border-top:1px solid #d9d0bb; }
+.flagship-nearby-panel li[data-selected="true"] { background:#efe9d9; }
+.flagship-nearby-panel a { display:flex; justify-content:space-between; align-items:center; gap:.65rem; padding:.62rem .15rem; color:inherit; text-decoration:none; }
+.flagship-nearby-panel a:hover strong { text-decoration:underline; }
+.flagship-nearby-panel strong,.flagship-nearby-panel small { display:block; }
+.flagship-nearby-panel strong { font-size:.9rem; line-height:1.25; }
+.flagship-nearby-panel small,.flagship-distance { font-size:.75rem; }
+.flagship-distance { white-space:nowrap; color:#715a3b; }
+@media(max-width:900px) {
+  .flagship-nearby { top:5.65rem; left:1.25rem; }
+  .flagship-nearby-panel { max-height:calc(100dvh - 11.5rem); }
+}
