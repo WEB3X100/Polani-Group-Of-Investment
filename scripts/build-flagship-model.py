@@ -9,23 +9,13 @@ target = Path(__file__).resolve().parents[1] / "assets/flagship/center.glb"
 colors = dict(asphalt="555657", curb="c8bca9", wall="bf9d79", cornice="816d5d",
               glass="384d50", frame="303a39", stone="dbc8ae", roof="aeaaa1",
               grass="808857", tree="64754e", stripe="e6dfce", bark="705b46")
-colors.update(elevation_a="ffffff", elevation_b="ffffff", elevation_c="ffffff",
-              metal="4a4844", seam="968b7e", blue="6f97b0", soil="635645",
+colors.update(metal="4a4844", seam="968b7e", blue="6f97b0", soil="635645",
               leaves="687047", leaves_light="899058", tire="292929", silver="b4b7b2",
               car_white="deded5", car_slate="586773", car_gray="86847d", shade="49443f", rubber="343537", reflection="66777b")
 colors.update(oak="f2f1e4", ground_shadow="ffffff", wood="ac8861", grass_blade="949565",
               linen="b49a77", lamp="f4d7a4", pot="baad96", gravel="bcb29d", sage="808768", blooms="aca1ac", gold_grass="b3a077", field_edge="dedbcc")
 parts = defaultdict(list)
 facade_uv = defaultdict(list)
-
-def panel(name, material, x, z, width, height):
-    # Bind the rectified elevation to the front face; mullions, canopy and piers
-    # project forward in 3D, so the silhouette and shadows respond to the camera.
-    corners = [(x,0,z),(x+width,0,z),(x+width,height,z),(x,height,z)]
-    uv = [(0,1),(1,1),(1,0),(0,0)]
-    for i in [0,1,2,0,2,3]:
-        parts[name,material].append(corners[i])
-        facade_uv[name,material].append(uv[i])
 
 def crown(name, material, cx, cz, rx, rz, base, height, seed):
     rng = random.Random(seed)
@@ -165,20 +155,10 @@ def wall_strip(name, material, a, b, offset, depth, base, height):
     solid(name,material,[point(a,offset-depth),point(b,offset-depth),
                          point(b,offset),point(a,offset)],base,base+height)
 
-name="Building_2"
-solid(name,"wall",b2_outline,0,21.5)
-solid(name,"roof",b2_outline,21.5,22)
-for i,(a,b) in enumerate([(b2_left_front,b2_tip),(b2_tip,b2_right_front)],1):
-    bay=f"{name}_Frontage_{i}"
-    dx,dz=b[0]-a[0],b[1]-a[1]
-    def along(frac):
-        return (a[0]+dx*frac,a[1]+dz*frac)
-    wall_strip(bay,"wall",a,b,.08,1.1,0,28)
-    wall_strip(bay,"wall",a,b,.14,1.2,19.25,8.4)
-    wall_strip(bay,"stone",a,b,.38,1.5,26.7,.85)
-    wall_strip(bay,"stone",a,b,.22,1.3,.25,1.32)
-    wall_strip(bay,"cornice",a,b,.68,2,27.55,.45)
-    wall_strip(bay,"stone",a,b,.32,1.4,19.05,.32)
+def shopfront(bay,a,b,shared_canopy=False):
+    """Use the same recessed glazing, transoms, sills and sconces on both shells."""
+    def along(fraction):
+        return (a[0]+(b[0]-a[0])*fraction, a[1]+(b[1]-a[1])*fraction)
     for left,right in [(.07,.40),(.46,.60),(.66,.93)]:
         wall_strip(bay,"frame",along(left),along(right),.25,.22,.18,10.3)
         wall_strip(bay,"glass",along(left+.012),along(right-.012),.28,.10,.38,7.25)
@@ -188,12 +168,26 @@ for i,(a,b) in enumerate([(b2_left_front,b2_tip),(b2_tip,b2_right_front)],1):
         wall_strip(bay,"stone",along(left-.006),along(right+.006),.55,.62,.12,.22)
         if left==.46:
             wall_strip(bay,"metal",along(.575),along(.581),.63,.26,3,1.45)
-        wall_strip(bay,"metal",along(left-.006),along(right+.006),3.1,3.2,10.6,.42)
+        if not shared_canopy:
+            wall_strip(bay,"metal",along(left-.006),along(right+.006),3.1,3.2,10.6,.42)
         for post in (left+.015,right-.015):
             wall_strip(bay,"frame",along(post),along(post+.006),2.8,2.7,10.48,.13)
     for pos in (.04,.96):
         wall_strip(bay,"metal",along(pos),along(pos+.012),.52,.45,8.15,.9)
         wall_strip(bay,"lamp",along(pos+.002),along(pos+.010),.54,.12,8.33,.45)
+
+name="Building_2"
+solid(name,"wall",b2_outline,0,21.5)
+solid(name,"roof",b2_outline,21.5,22)
+for i,(a,b) in enumerate([(b2_left_front,b2_tip),(b2_tip,b2_right_front)],1):
+    bay=f"{name}_Frontage_{i}"
+    wall_strip(bay,"wall",a,b,.08,1.1,0,28)
+    wall_strip(bay,"wall",a,b,.14,1.2,19.25,8.4)
+    wall_strip(bay,"stone",a,b,.38,1.5,26.7,.85)
+    wall_strip(bay,"stone",a,b,.22,1.3,.25,1.32)
+    wall_strip(bay,"cornice",a,b,.68,2,27.55,.45)
+    wall_strip(bay,"stone",a,b,.32,1.4,19.05,.32)
+    shopfront(bay,a,b)
     wall_strip(bay,"curb",a,b,6,6.2,0,.25)
 # Return the storefront partway along the FM 550 elevation, as seen on deck p. 8.
 # Assign it to the adjacent angled frontage so picking glazing opens the same shell.
@@ -235,10 +229,14 @@ def build_main_shell():
     for i in range(bays):
         bay=f"{name}_Frontage_{i+1}"
         start=left+i*width
-        kind=i%3
         height=(28,28,22,26,26,22,28,28)[i]
         box(bay,"wall",start,front-1.5,width,1.6,0,height)
-        panel(bay,("elevation_a","elevation_b","elevation_c")[kind],start,front+.14,width,height)
+        shopfront(bay,(start,front+.18),(start+width,front+.18),shared_canopy=True)
+        box(bay,"stone",start,front-.15,width,.45,14.7,.46)
+        box(bay,"stone",start-.06,front-.33,width+.12,.79,height-.84,.75)
+        # The light cast-stone sign band spans the higher parapets on the elevation.
+        if height>=26:
+            box(bay,"stone",start+1.1,front+.12,width-2.2,.30,19.5,height-21.2)
         box(bay,"cornice",start-.12,front-.95,width+.24,1.45,height,.24)
         box(bay,"stone",start,front-.25,.62,.94,0,height-.25)
         box(bay,"stone",start-.12,front-.2,.90,1.12,0,1.55)
@@ -255,12 +253,50 @@ def build_main_shell():
     # A recessed membrane roof with perimeter coping.
     box(name,"cornice",x,front-d,w,.45,18,.65)
     box(name,"cornice",x+w-.45,front-d,.45,d,18,.65)
-    for i in range(max(1,bays//2)):
-        px=left+4+i*2*width
-        box(name,"cornice",px,front-d*.60,4.5,3,18,1.35)
-        box(name,"roof",px-.12,front-d*.60-.12,4.74,3.24,19.35,.2)
-        for j in range(5):
-            box(name,"frame",px+.35+j*.72,front-d*.60+.2,.26,2.5,19.55,.05)
+    # Finish the service elevations visible on the second half of the orbit.
+    box(name,"curb",x-.4,rear-2.2,w+.8,2.3,0,.19)
+    for i in range(3):
+        service_entry(name,x+w*(i+.5)/3,rear)
+    for side in (x-.02,x+w-.18):
+        box(name,"stone",side,rear,.20,d,.20,1.05)
+        for offset in (8,28,50):
+            box(name,"seam",side-.03,rear+offset,.27,.08,1.25,15.6)
+    for i in range(4):
+        roof_equipment(name,x+10+i*2*width,front-d*.60,18)
+    for edge in (x,x+w-.45):
+        box(name,"cornice",edge,rear,.45,d,18,.52)
+    for i in (1,3,5,7):
+        leader(name,x+i*width,rear,17.6)
+
+def service_entry(shell,x,z):
+    box(shell,"frame",x-1.67,z-.18,3.34,.22,.18,7.1)
+    box(shell,"metal",x-1.52,z-.22,3.04,.12,.24,6.87)
+    box(shell,"silver",x+.97,z-.30,.29,.11,3.07,.07)
+    box(shell,"metal",x-1.73,z-.46,3.46,.62,7.38,.13)
+    box(shell,"frame",x+2.22,z-.26,.42,.37,7.63,.62)
+    box(shell,"lamp",x+2.28,z-.28,.30,.23,7.67,.15)
+
+def leader(shell,x,z,h):
+    box(shell,"cornice",x-.33,z-.45,.66,.53,h-1,.94)
+    box(shell,"seam",x-.15,z-.32,.30,.31,.8,h-1.8)
+    for y in (3,9,14): box(shell,"frame",x-.18,z-.36,.36,.37,y,.09)
+
+def roof_equipment(shell,x,z,y):
+    box(shell,"seam",x-.22,z-.22,5.54,3.92,y,.35)
+    box(shell,"roof",x,z,5.1,3.48,y+.35,1.87)
+    box(shell,"cornice",x-.10,z-.10,5.30,3.68,y+2.22,.16)
+    for j in range(4):
+        box(shell,"frame",x+.23,z-.035,4.60,.06,y+.60+j*.32,.08)
+    for dx in (1.33,3.77):
+        oval(shell,"frame",x+dx,z+1.74,.96,.96,y+2.38,.09)
+        for i in range(-3,4):
+            offset=i*.22
+            span=2*math.sqrt(.82**2-offset**2)
+            box(shell,"seam",x+dx-span/2,z+1.74+offset,span,.055,y+2.47,.03)
+
+service_entry("Building_2",b2_left+16,rear)
+leader("Building_2",b2_right-2,rear,21.8)
+roof_equipment("Building_2",b2_left+18,rear+17,22)
 build_main_shell()
 
 # A continuous walk and paving joints connect the two frontages under the cover.
@@ -359,12 +395,27 @@ for i,(x,z,h) in enumerate([(-165,-62,15),(-110,-68,14),(-43,-67,18),(24,-68,15)
 
 # Keep the marked circulation aisles open. A handful of parked vehicles gives
 # scale without filling the court or obscuring the retail entrances.
+def wheel(x,z,side):
+    # Two tire shoulders and a tread are visible from the front and rear.
+    hub_y=1.04
+    def ring(offset,radius):
+        return [(x+side*offset,hub_y+radius*math.sin(j*math.tau/16),
+                 z+radius*math.cos(j*math.tau/16)) for j in range(16)]
+    inner,outer,rim = ring(2.38,1.03),ring(3.02,1.03),ring(3.05,.54)
+    hub=(x+side*3.07,hub_y,z)
+    for j in range(16):
+        k=(j+1)%16
+        parts["Vehicles","rubber"].extend([inner[j],outer[j],inner[k],inner[k],outer[j],outer[k],
+                                            outer[j],rim[j],outer[k],outer[k],rim[j],rim[k]])
+        parts["Vehicles","silver"].extend([rim[j],hub,rim[k]])
+
 for i,(x,z) in enumerate([(-35,25),(22,25),(72,25),(-27,64),(45,64),(65,81),(-14,83)]):
     name="Vehicles";paint=("car_white","car_slate","car_gray")[i%3]
     def outline(w,l,cut):
         return [(x-w+cut,z-l),(x+w-cut,z-l),(x+w,z-l+cut),(x+w,z+l-cut),
                 (x+w-cut,z+l),(x-w+cut,z+l),(x-w,z+l-cut),(x-w,z-l+cut)]
-    solid(name,"shade",outline(3.35,7.6,.9),.055,.07)
+    soft_shadow(name,x,z,4.8,9.9,.09)
+    solid(name,"rubber",outline(2.58,6.45,.65),.72,.96)
     def tapered(material, lower, upper, low_y, high_y):
         for i in range(len(lower)):
             j=(i+1)%len(lower)
@@ -380,12 +431,12 @@ for i,(x,z) in enumerate([(-35,25),(22,25),(72,25),(-27,64),(45,64),(65,81),(-14
     tapered(paint,outline(2.3,2.63,.72),outline(2.14,2.36,.7),4.38,4.52)
     for side in [-1,1]:
         for axle in [-4.5,4.5]:
-            for radius,offset,material in [(1.05,2.91,"rubber"),(.57,2.96,"silver")]:
-                center=(x+side*offset,1.09,z+axle)
-                for j in range(12):
-                    angles=[math.tau*j/12,math.tau*(j+1)/12]
-                    parts[name,material].extend([center]+[(center[0],center[1]+radius*math.sin(a),
-                                                            center[2]+radius*math.cos(a)) for a in angles])
+            wheel(x,z+axle,side)
+        # B-pillar follows the rake of the glass; slim mirrors pick up body paint.
+        corners=[(x+side*2.72,2.60,z-.16),(x+side*2.72,2.60,z+.15),
+                 (x+side*2.30,4.38,z+.15),(x+side*2.30,4.38,z-.16)]
+        parts[name,"frame"].extend(corners[k] for k in (0,1,2,0,2,3))
+        box(name,paint,x+side*3.04-.31,z+2.68,.62,.65,2.87,.33)
     for side in [-2,2]:
         box(name,"silver",x+side-.48,z+6.91,.96,.19,1.84,.3)
 # Painted access aisle and wheel stops at the storefront-side row.
@@ -494,12 +545,11 @@ def horizon_point(t):
     return (junction[0]+610*math.cos(t),junction[1]+610*math.sin(t))
 for i in range(72):
     t0,t1=i*math.tau/72,(i+1)*math.tau/72
-    t=(t0+t1)*.5
-    if min(abs(math.sin(t-math.atan2(dz,dx))) for dx,dz in [(1,.103),(.77,1)])<.055:
-        continue
     a,b=horizon_point(t0),horizon_point(t1)
     def skyline(t):
-        return 39+4*math.cos(3*t)+2*math.sin(5*t)
+        clearance=min(abs(math.sin(t-math.atan2(dz,dx))) for dx,dz in [(1,.103),(.77,1)])
+        u=min(1.,clearance/.16)
+        return 2.4+(36+4*math.cos(3*t)+2*math.sin(5*t))*u*u*(3-2*u)
     corners=[(a[0],-.74,a[1]),(b[0],-.74,b[1]),(b[0],skyline(t1),b[1]),(a[0],skyline(t0),a[1])]
     uv=[(i/12,1),((i+1)/12,1),((i+1)/12,0),(i/12,0)]
     for k in (0,1,2,0,2,3):
@@ -531,14 +581,25 @@ for finish,(albedo,normal) in material_tiles():
     if finish in ("wall","stone","asphalt","bark"):
         mat["normalTexture"]=dict(**texture(normal,"JPEG"),scale=.64)
 sample_dir=Path(__file__).parent/"flagship-materials"
-for finish in ("elevation_a","elevation_b","elevation_c","glass"):
-    data=(sample_dir/(finish+".jpg")).read_bytes()
-    get_material(finish)["pbrMetallicRoughness"].update(baseColorFactor=[1,1,1,1],baseColorTexture=embedded(data,"image/jpeg"))
+glass_texture=embedded((sample_dir/"glass.jpg").read_bytes(),"image/jpeg")
+get_material("glass")["pbrMetallicRoughness"].update(baseColorFactor=[1,1,1,1],baseColorTexture=glass_texture)
 for finish in ("oak","field_edge","ground_shadow"):
     mat=get_material(finish)
     mat["alphaMode"]="BLEND" if finish=="ground_shadow" else "MASK"
     if mat["alphaMode"]=="MASK": mat["alphaCutoff"]=.42
     mat["pbrMetallicRoughness"]["baseColorTexture"]=embedded((sample_dir/(finish+".png")).read_bytes(),"image/png")
+    # The horizon repeats along its length only. Wrapping its opaque lower edge
+    # into the transparent sky produces a floating line at distant mip levels.
+    textures[-1]["sampler"]=0
+
+def attribute_buffer(data, target_type, component_type, shape, count, **bounds):
+    start=len(blob)
+    blob.extend(data)
+    views.append(dict(buffer=0,byteOffset=start,byteLength=len(data),target=target_type))
+    blob.extend(b"\0"*(-len(blob)%4))
+    accessors.append(dict(bufferView=len(views)-1,componentType=component_type,type=shape,count=count,**bounds))
+    return len(accessors)-1
+
 for name in dict.fromkeys(n for n,m in parts):
     primitives=[]
     for (part,material),points in parts.items():
@@ -548,28 +609,39 @@ for name in dict.fromkeys(n for n,m in parts):
         order=[j for i in range(0,len(points),3) for j in (i,i+2,i+1)]
         points=[points[j] for j in order]
         coords=[(-x*.023,y*.023,z*.023) for x,y,z in points]
-        start=len(blob)
-        for xyz in coords:blob.extend(struct.pack("<3f",*xyz))
-        views.append(dict(buffer=0,byteOffset=start,byteLength=len(blob)-start,target=34962))
-        accessors.append(dict(bufferView=len(views)-1,componentType=5126,count=len(coords),type="VEC3",min=list(map(min,zip(*coords))),max=list(map(max,zip(*coords)))))
-        attributes={"POSITION":len(accessors)-1}
-        uv_start=len(blob)
+        vertices={}
+        elements=[]
         for i in range(0,len(points),3):
             a,b,c=points[i:i+3]
             ab=[b[j]-a[j] for j in range(3)];ac=[c[j]-a[j] for j in range(3)]
             normal=[ab[1]*ac[2]-ab[2]*ac[1],ab[2]*ac[0]-ab[0]*ac[2],ab[0]*ac[1]-ab[1]*ac[0]]
             axis=max(range(3),key=lambda j:abs(normal[j]))
             for j,(x,y,z) in enumerate((a,b,c)):
-                u,v=((z,y),(x,z),(x,y))[axis]
+                if axis==1:
+                    u,v=x,z
+                else:
+                    nx,nz=normal[0],normal[2]
+                    length=math.hypot(nx,nz)
+                    u,v=(nz*x-nx*z)/length,y
                 uv = facade_uv[name,material][order[i+j]] if (name,material) in facade_uv else (u/TILE_FEET.get(material,6),-v/TILE_FEET.get(material,6))
                 if (name,material) in facade_uv: uv=(1-uv[0],uv[1])
-                blob.extend(struct.pack("<2f",*uv))
-        views.append(dict(buffer=0,byteOffset=uv_start,byteLength=len(blob)-uv_start,target=34962))
-        accessors.append(dict(bufferView=len(views)-1,componentType=5126,count=len(coords),type="VEC2"))
-        attributes["TEXCOORD_0"]=len(accessors)-1
-        primitives.append(dict(attributes=attributes,material=list(colors).index(material)))
+                # Only reuse vertices whose position AND projected UV agree.
+                # Corners on either side of a UV seam keep separate identities.
+                vertex=struct.pack("<5f",*coords[i+j],*uv)
+                elements.append(vertices.setdefault(vertex,len(vertices)))
+        positions=b"".join(v[:12] for v in vertices)
+        texcoords=b"".join(v[12:] for v in vertices)
+        attributes={
+            "POSITION":attribute_buffer(positions,34962,5126,"VEC3",len(vertices),
+                         min=list(map(min,zip(*coords))),max=list(map(max,zip(*coords)))),
+            "TEXCOORD_0":attribute_buffer(texcoords,34962,5126,"VEC2",len(vertices)),
+        }
+        fmt,component=("H",5123) if len(vertices)<65536 else ("I",5125)
+        index_data=struct.pack(f"<{len(elements)}{fmt}",*elements)
+        indices=attribute_buffer(index_data,34963,component,"SCALAR",len(elements))
+        primitives.append(dict(attributes=attributes,indices=indices,material=list(colors).index(material)))
     nodes.append(dict(name=name,mesh=len(meshes)));meshes.append(dict(name=name,primitives=primitives))
-doc=dict(asset=dict(version="2.0",generator="Polani illustrative shell model"),scene=0,scenes=[dict(nodes=list(range(len(nodes))))],nodes=nodes,meshes=meshes,images=images,textures=textures,materials=materials,buffers=[dict(byteLength=len(blob))],bufferViews=views,accessors=accessors)
+doc=dict(asset=dict(version="2.0",generator="Polani illustrative shell model"),scene=0,scenes=[dict(nodes=list(range(len(nodes))))],nodes=nodes,meshes=meshes,images=images,textures=textures,samplers=[dict(wrapS=10497,wrapT=33071)],materials=materials,buffers=[dict(byteLength=len(blob))],bufferViews=views,accessors=accessors)
 def write_scene(output,scene_nodes):
     # Ship only the meshes reachable in this view. The detail-page orbit has
     # no use for the highway, horizon vegetation or neighboring properties.
@@ -577,7 +649,7 @@ def write_scene(output,scene_nodes):
     remap={old:new for new,old in enumerate(active_nodes)}
     active_meshes=[meshes[nodes[i]["mesh"]] for i in active_nodes]
     active_accessors=sorted({a for mesh in active_meshes for prim in mesh["primitives"]
-                               for a in prim["attributes"].values()})
+                               for a in (*prim["attributes"].values(),prim["indices"])})
     remap_accessor={old:new for new,old in enumerate(active_accessors)}
     active_views=sorted({accessors[i]["bufferView"] for i in active_accessors} |
                         {image["bufferView"] for image in images})
@@ -598,7 +670,8 @@ def write_scene(output,scene_nodes):
         graph.append(n)
     trimmed_meshes=[]
     for mesh in active_meshes:
-        primitives=[dict(prim,attributes={k:remap_accessor[v] for k,v in prim["attributes"].items()})
+        primitives=[dict(prim,indices=remap_accessor[prim["indices"]],
+                         attributes={k:remap_accessor[v] for k,v in prim["attributes"].items()})
                     for prim in mesh["primitives"]]
         trimmed_meshes.append(dict(mesh,primitives=primitives))
     scene=dict(doc,scenes=[dict(nodes=[remap[i] for i in scene_nodes])],nodes=graph,meshes=trimmed_meshes,
