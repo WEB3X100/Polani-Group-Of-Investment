@@ -1,14 +1,12 @@
-export const heroDesktop = '/__polani/hero/mclendon-film-desktop.mp4';
-export const heroMobile = '/__polani/hero/mclendon-film-mobile.mp4';
-export const heroPoster = '/__polani/hero/mclendon-film-poster.webp';
-export const heroMobilePoster = '/__polani/hero/mclendon-film-poster-mobile.webp';
-export const portraitFraming = '(max-aspect-ratio: 1/1)';
-export const heroHeading = 'Polani Group of Investments';
+export const heroDesktop = '/__polani/hero/tara-farms-desktop-v3.mp4';
+export const heroMobile = '/__polani/hero/tara-farms-mobile-v3.mp4';
+export const heroPoster = '/__polani/hero/tara-farms-first-frame.webp';
+export const heroHeading = 'Polani G Investments';
 export const stillPreference = '(prefers-reduced-motion: reduce)';
 
-// The uploaded shot reaches its final frame at 6 s. Leave that frame onscreen
-// briefly before revealing the heading. Use the media clock so buffering cannot advance it.
-export function playFlagshipFilm(video) {
+// The native ended handler runs the original letter reveal. Use the still only
+// when the browser cannot play the film.
+export function playHeroFilm(video) {
   const section = video.parentElement;
   let timer;
   function cleanup() {
@@ -22,12 +20,11 @@ export function playFlagshipFilm(video) {
   }
   function finishOnPoster() {
     cleanup();
-    section.classList.add('flagship-intro-still');
+    section.classList.add('tara-intro-still');
     video.pause();
   }
   function monitor() {
     clearTimeout(timer);
-    if (video.currentTime >= 6.45) section.classList.add('flagship-title-ready');
     if (document.hidden || video.ended || (video.paused && video.currentTime > 0)) return;
     // A temporary buffer stall should hold the current shot and its title position.
     timer = setTimeout(finishOnPoster, video.currentTime > 0 ? 12000 : 8000);

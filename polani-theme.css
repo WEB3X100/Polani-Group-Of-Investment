@@ -387,62 +387,19 @@ svg.text-golden:is([viewBox="0 0 35 35"], [viewBox="0 0 108 51"]) > * { opacity:
 
 h1.huge[class~="text-[10.5vw]"] {
   max-inline-size: 94vw;
-  font-size: clamp(1.6rem, 5.65vw, 8rem) !important;
+  font-size: clamp(1.6rem, 6.8vw, 8rem) !important;
   white-space: nowrap;
   text-shadow: 0 3px 16px rgb(28 28 28 / 65%);
 }
 
-/* The title stays live over the last shot, including when video is unavailable. */
-.relative:has(> video[poster*="/hero/mclendon-"]) {
-  --flagship-landing: url('/__polani/hero/mclendon-film-settled.webp');
-}
-@media (max-aspect-ratio: 1/1) {
-  .relative:has(> video[poster*="/hero/mclendon-"]) {
-    --flagship-landing: url('/__polani/hero/mclendon-film-settled-mobile.webp');
-  }
-}
-/* Preserve the widescreen shot on unusually wide or nearly square displays. */
-@media (min-aspect-ratio: 19/10), (min-aspect-ratio: 1001/1000) and (max-aspect-ratio: 3/2) {
-  .relative:has(> video[poster*="/hero/mclendon-"]) {
-    --flagship-fit: contain;
-    background-color: #201f1c;
-  }
-}
-video[poster*="/hero/mclendon-"] {
-  object-fit: var(--flagship-fit, cover);
-  object-position: center;
-}
-@media (min-aspect-ratio: 3/2) {
-  .relative:has(> video[poster*="/hero/mclendon-"]) > div:has(> h1) {
-    padding-block-end: clamp(1.3rem, 4.6svh, 3.25rem);
-  }
-}
-.flagship-intro-still {
-  background: #201f1c var(--flagship-landing) center / var(--flagship-fit, cover) no-repeat;
-}
-.flagship-intro-still > video { visibility: hidden; }
-.flagship-intro-still > div:has(> h1) { opacity: 1 !important; }
-.flagship-title-ready > div:has(> h1) { opacity: 1; }
-.relative:has(> video[poster*="/hero/mclendon-"]) > div:has(> h1) {
-  transition: opacity .85s cubic-bezier(.22,.61,.36,1);
-  background: linear-gradient(0deg, rgb(30 24 17 / 60%), transparent 43%);
+.tara-intro-still {
+  background: center / cover no-repeat url('/__polani/hero/tara-farms-settled.webp');
 }
 @media (max-width: 600px) {
-  h1.huge[class~="text-[10.5vw]"] {
-    max-inline-size: 92vw;
-    font-size: clamp(2.5rem, 12vw, 4.9rem) !important;
-    line-height: .94;
-    white-space: normal;
-    text-wrap: balance;
-  }
+  .tara-intro-still { background-image: url('/__polani/hero/tara-farms-settled-mobile.webp'); }
 }
-@media (prefers-reduced-motion: reduce) {
-  .relative:has(> video[poster*="/hero/mclendon-"]) {
-    background: #201f1c var(--flagship-landing) center / var(--flagship-fit, cover) no-repeat;
-  }
-  .relative > video[poster*="/hero/mclendon-"], video[poster*="/hero/mclendon-"] ~ .loader { visibility: hidden; }
-  video[poster*="/hero/mclendon-"] ~ div:has(> h1) { opacity: 1 !important; }
-}
+.tara-intro-still > video { visibility: hidden; }
+.tara-intro-still > div:has(> h1) { opacity: 1 !important; }
 
 /* Warm Stone & Bronze for the desktop and mobile introduction stages. */
 :is(#Introduction, #IntroductionMobile) :is(.scroller, .scroller-mobile) > .sticky {
