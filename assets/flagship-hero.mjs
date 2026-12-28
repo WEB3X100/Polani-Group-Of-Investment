@@ -1,6 +1,7 @@
-export const heroDesktop = '/__polani/hero/mclendon-court-desktop.mp4';
-export const heroMobile = '/__polani/hero/mclendon-court-mobile.mp4';
-export const heroPoster = '/__polani/hero/mclendon-court-poster.webp';
+export const heroDesktop = '/__polani/hero/mclendon-aerial-desktop.mp4';
+export const heroMobile = '/__polani/hero/mclendon-aerial-mobile.mp4';
+export const heroPoster = '/__polani/hero/mclendon-aerial-poster.webp';
+export const portraitFraming = '(max-aspect-ratio: 7/5)';
 export const heroHeading = 'Polani Group of Investments';
 export const stillPreference = '(prefers-reduced-motion: reduce)';
 

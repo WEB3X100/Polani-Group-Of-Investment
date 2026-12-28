@@ -9,7 +9,7 @@ import { renderDevelopmentCards } from '../assets/development-cards.mjs';
 import { pickerMarkup as projectPickerMarkup, taraMarkup as taraDetailMarkup, projectsHeroImage, projectsHeroMobileImage, projectsHeroCopy, taraStudioImage, taraStudioMobileImage } from '../assets/projects-page.mjs';
 import { aboutPath } from '../assets/about-content.mjs';
 import { integrateFlagshipExplorer } from '../assets/flagship-explorer.mjs';
-import { heroDesktop, heroHeading, heroMobile, heroPoster, playFlagshipFilm, stillPreference } from '../assets/flagship-hero.mjs';
+import { heroDesktop, heroHeading, heroMobile, heroPoster, portraitFraming, playFlagshipFilm, stillPreference } from '../assets/flagship-hero.mjs';
 import { flagshipPath, flagshipInner } from '../assets/flagship.mjs';
 import { mapPage, notFoundPage } from '../assets/public-pages.mjs';
 import { publicOrigin, socialImagePath, updateDocumentMetadata, updateFlightMetadata } from '../assets/site-metadata.mjs';
@@ -28,7 +28,7 @@ const environmentPath = '/pmndrs/drei-assets/456060a26bbeb8fdf79326f224b6d99b8bc
 const heroVideoMarkup = '<video muted="" playsInline="" preload="auto" poster="' + heroPoster + '" class="block h-full w-full object-cover"></video>';
 // Discover the selected file during HTML parsing. Hydration keeps the same source.
 const heroVideoBootstrap = '<script>{const script=document.currentScript;if(!matchMedia(' + JSON.stringify(stillPreference) + ').matches)script.previousElementSibling.src='
-  + 'matchMedia("(max-width: 600px)").matches?' + JSON.stringify(heroMobile) + ':' + JSON.stringify(heroDesktop)
+  + 'matchMedia(' + JSON.stringify(portraitFraming) + ').matches?' + JSON.stringify(heroMobile) + ':' + JSON.stringify(heroDesktop)
   + ';script.remove()}</script>';
 const faviconPath = '/__polani/favicon.png';
 const locationArt = '/__polani/location-vision.webp';
@@ -146,7 +146,8 @@ export const localFiles = new Map([
   [heroDesktop, ['../assets/flagship/hero-desktop.mp4', 'video/mp4']],
   [heroMobile, ['../assets/flagship/hero-mobile.mp4', 'video/mp4']],
   [heroPoster, ['../assets/flagship/hero-poster.webp', 'image/webp']],
-  ['/__polani/hero/mclendon-court-settled.webp', ['../assets/flagship/hero-settled.webp', 'image/webp']],
+  ['/__polani/hero/mclendon-aerial-settled.webp', ['../assets/flagship/hero-settled.webp', 'image/webp']],
+  ['/__polani/hero/mclendon-aerial-settled-mobile.webp', ['../assets/flagship/hero-settled-mobile.webp', 'image/webp']],
   ['/review-links', ['../review-links.html', 'text/html; charset=utf-8']],
   ['/farhad-plaza-hero-4k.png', ['../assets/farhad-plaza-hero-cinematic-v2-4k.png', 'image/png']],
   ['/scroll-world', ['../scroll-world.html', 'text/html; charset=utf-8']],
@@ -449,7 +450,7 @@ function optimizeHomepageMotion(script) {
     // Match the existing ease and timing using two DOM updates instead of re-rendering the loader.
     .replace('[m,d]=(0,l.useState)(0),p=(0,e8.x)()', 'bar=(0,l.useRef)(null),percent=(0,l.useRef)(null),p=(0,e8.x)()')
     .replace('p.current?.stop(),r.src=window.matchMedia("(max-width: 600px)").matches&&t?t:e,r.load();let s={value:0};',
-      'if(matchMedia(' + JSON.stringify(stillPreference) + ').matches){c(!1);r.parentElement.classList.add("flagship-intro-still");return}p.current?.stop();const src=matchMedia("(max-width: 600px)").matches&&t?t:e;if(r.getAttribute("src")!==src)r.src=src;'
+      'if(matchMedia(' + JSON.stringify(stillPreference) + ').matches){c(!1);r.parentElement.classList.add("flagship-intro-still");return}p.current?.stop();const src=matchMedia(' + JSON.stringify(portraitFraming) + ').matches&&t?t:e;if(r.getAttribute("src")!==src)r.src=src;'
       + 'let s={value:0};const update=()=>{if(bar.current)bar.current.style.width=s.value+"%";'
       + 'const label=percent.current?.firstChild,value=String(Math.round(s.value));if(label&&label.nodeValue!==value)label.nodeValue=value};')
     .replace('onUpdate:()=>{d(s.value)},onComplete:()=>{d(100),v.U.to(".loader"',
@@ -594,6 +595,8 @@ export async function servePreview(req, res, { publicSite = false } = {}) {
   if (path === '/home/hero.mp4' || /^\/__polani\/hero\/tara-farms-desktop(?:-v[23])?\.mp4$/.test(path)) return redirect(heroDesktop, 307);
   if (path === '/home/hero-m.webm' || /^\/__polani\/hero\/tara-farms-mobile(?:-v[23])?\.mp4$/.test(path)) return redirect(heroMobile, 307);
   if (path === '/__polani/hero/tara-farms-first-frame.webp') return redirect(heroPoster, 307);
+  const previousCourtAsset = /^\/__polani\/hero\/mclendon-court-(desktop\.mp4|mobile\.mp4|poster\.webp|settled\.webp)$/.exec(path);
+  if (previousCourtAsset) return redirect('/__polani/hero/mclendon-aerial-' + previousCourtAsset[1], 307);
   if (path === '/__polani/hero/mclendon-desktop.mp4') return redirect(heroDesktop, 307);
   if (path === '/__polani/hero/mclendon-mobile.mp4') return redirect(heroMobile, 307);
   if (path === '/__polani/hero/mclendon-poster.webp') return redirect(heroPoster, 307);

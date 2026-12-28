@@ -393,8 +393,24 @@ h1.huge[class~="text-[10.5vw]"] {
 }
 
 /* The title stays live over the last shot, including when video is unavailable. */
+.relative:has(> video[poster*="/hero/mclendon-"]) {
+  --flagship-landing: url('/__polani/hero/mclendon-aerial-settled.webp');
+}
+@media (max-aspect-ratio: 7/5) {
+  .relative:has(> video[poster*="/hero/mclendon-"]) {
+    --flagship-landing: url('/__polani/hero/mclendon-aerial-settled-mobile.webp');
+  }
+}
+/* Keep the rooflines below the navigation when a wider screen trims the frame. */
+@media (min-aspect-ratio: 1/1) and (max-aspect-ratio: 7/5) {
+  .relative:has(> video[poster*="/hero/mclendon-"]) { --flagship-position: center 40%; }
+}
+@media (min-aspect-ratio: 2/1) {
+  .relative:has(> video[poster*="/hero/mclendon-"]) { --flagship-position: center 24%; }
+}
+video[poster*="/hero/mclendon-"] { object-position: var(--flagship-position, center); }
 .flagship-intro-still {
-  background: #544737 url('/__polani/hero/mclendon-court-settled.webp') center / cover no-repeat;
+  background: #544737 var(--flagship-landing) var(--flagship-position, center) / cover no-repeat;
 }
 .flagship-intro-still > video { visibility: hidden; }
 .flagship-intro-still > div:has(> h1) { opacity: 1 !important; }
@@ -409,17 +425,13 @@ h1.huge[class~="text-[10.5vw]"] {
     white-space: normal;
     text-wrap: balance;
   }
-  .flagship-intro-still { background-position: 57% center; }
 }
 @media (prefers-reduced-motion: reduce) {
   .relative:has(> video[poster*="/hero/mclendon-"]) {
-    background: #544737 url('/__polani/hero/mclendon-court-settled.webp') center / cover no-repeat;
+    background: #544737 var(--flagship-landing) var(--flagship-position, center) / cover no-repeat;
   }
   .relative > video[poster*="/hero/mclendon-"], video[poster*="/hero/mclendon-"] ~ .loader { visibility: hidden; }
   video[poster*="/hero/mclendon-"] ~ div:has(> h1) { opacity: 1 !important; }
-}
-@media (prefers-reduced-motion: reduce) and (max-width: 600px) {
-  .relative:has(> video[poster*="/hero/mclendon-"]) { background-position: 57% center; }
 }
 
 /* Warm Stone & Bronze for the desktop and mobile introduction stages. */
