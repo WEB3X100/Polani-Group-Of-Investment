@@ -9,7 +9,7 @@ import { renderDevelopmentCards } from '../assets/development-cards.mjs';
 import { pickerMarkup as projectPickerMarkup, taraMarkup as taraDetailMarkup, projectsHeroImage, projectsHeroMobileImage, projectsHeroCopy, taraStudioImage, taraStudioMobileImage } from '../assets/projects-page.mjs';
 import { aboutPath } from '../assets/about-content.mjs';
 import { integrateFlagshipExplorer } from '../assets/flagship-explorer.mjs';
-import { heroDesktop, heroHeading, heroMobile, heroPoster, portraitFraming, playFlagshipFilm, stillPreference } from '../assets/flagship-hero.mjs';
+import { heroDesktop, heroHeading, heroMobile, heroPoster, heroMobilePoster, syncFlagshipTitle, portraitFraming, playFlagshipFilm, stillPreference } from '../assets/flagship-hero.mjs';
 import { flagshipPath, flagshipInner } from '../assets/flagship.mjs';
 import { mapPage, notFoundPage } from '../assets/public-pages.mjs';
 import { publicOrigin, socialImagePath, updateDocumentMetadata, updateFlightMetadata } from '../assets/site-metadata.mjs';
@@ -25,11 +25,13 @@ const reference = new URL('https://belgradearbor.rs');
 const port = Number(process.env.POLANI_PREVIEW_PORT || 4173);
 const environmentPrefix = '/__preview-environment/';
 const environmentPath = '/pmndrs/drei-assets/456060a26bbeb8fdf79326f224b6d99b8bcce736/hdri/';
-const heroVideoMarkup = '<video muted="" playsInline="" preload="auto" poster="' + heroPoster + '" class="block h-full w-full object-cover"></video>';
-// Discover the selected file during HTML parsing. Hydration keeps the same source.
-const heroVideoBootstrap = '<script>{const script=document.currentScript;if(!matchMedia(' + JSON.stringify(stillPreference) + ').matches)script.previousElementSibling.src='
-  + 'matchMedia(' + JSON.stringify(portraitFraming) + ').matches?' + JSON.stringify(heroMobile) + ':' + JSON.stringify(heroDesktop)
-  + ';script.remove()}</script>';
+const heroVideoMarkup = '<video muted="" playsInline="" preload="auto" class="block h-full w-full object-cover"></video>';
+const portraitMatch = 'matchMedia(' + JSON.stringify(portraitFraming) + ').matches';
+const selectedPoster = '(' + portraitMatch + '?' + JSON.stringify(heroMobilePoster) + ':' + JSON.stringify(heroPoster) + ')';
+// Select both frame and film before hydration so the player's first paint uses the same camera.
+const heroVideoBootstrap = '<script>{const s=document.currentScript,v=s.previousElementSibling;v.poster=' + selectedPoster
+  + ';if(!matchMedia(' + JSON.stringify(stillPreference) + ').matches)v.src=' + portraitMatch + '?'
+  + JSON.stringify(heroMobile) + ':' + JSON.stringify(heroDesktop) + ';s.remove()}</script>';
 const faviconPath = '/__polani/favicon.png';
 const locationArt = '/__polani/location-vision.webp';
 const projectMapUrl = '/__polani/map/';
@@ -146,8 +148,9 @@ export const localFiles = new Map([
   [heroDesktop, ['../assets/flagship/hero-desktop.mp4', 'video/mp4']],
   [heroMobile, ['../assets/flagship/hero-mobile.mp4', 'video/mp4']],
   [heroPoster, ['../assets/flagship/hero-poster.webp', 'image/webp']],
-  ['/__polani/hero/mclendon-aerial-settled.webp', ['../assets/flagship/hero-settled.webp', 'image/webp']],
-  ['/__polani/hero/mclendon-aerial-settled-mobile.webp', ['../assets/flagship/hero-settled-mobile.webp', 'image/webp']],
+  [heroMobilePoster, ['../assets/flagship/hero-poster-mobile.webp', 'image/webp']],
+  ['/__polani/hero/mclendon-glide-settled.webp', ['../assets/flagship/hero-settled.webp', 'image/webp']],
+  ['/__polani/hero/mclendon-glide-settled-mobile.webp', ['../assets/flagship/hero-settled-mobile.webp', 'image/webp']],
   ['/review-links', ['../review-links.html', 'text/html; charset=utf-8']],
   ['/farhad-plaza-hero-4k.png', ['../assets/farhad-plaza-hero-cinematic-v2-4k.png', 'image/png']],
   ['/scroll-world', ['../scroll-world.html', 'text/html; charset=utf-8']],
@@ -595,8 +598,8 @@ export async function servePreview(req, res, { publicSite = false } = {}) {
   if (path === '/home/hero.mp4' || /^\/__polani\/hero\/tara-farms-desktop(?:-v[23])?\.mp4$/.test(path)) return redirect(heroDesktop, 307);
   if (path === '/home/hero-m.webm' || /^\/__polani\/hero\/tara-farms-mobile(?:-v[23])?\.mp4$/.test(path)) return redirect(heroMobile, 307);
   if (path === '/__polani/hero/tara-farms-first-frame.webp') return redirect(heroPoster, 307);
-  const previousCourtAsset = /^\/__polani\/hero\/mclendon-court-(desktop\.mp4|mobile\.mp4|poster\.webp|settled\.webp)$/.exec(path);
-  if (previousCourtAsset) return redirect('/__polani/hero/mclendon-aerial-' + previousCourtAsset[1], 307);
+  const previousFilm = /^\/__polani\/hero\/mclendon-(?:court|aerial)-(desktop\.mp4|mobile\.mp4|poster\.webp|settled(?:-mobile)?\.webp)$/.exec(path);
+  if (previousFilm) return redirect('/__polani/hero/mclendon-glide-' + previousFilm[1], 307);
   if (path === '/__polani/hero/mclendon-desktop.mp4') return redirect(heroDesktop, 307);
   if (path === '/__polani/hero/mclendon-mobile.mp4') return redirect(heroMobile, 307);
   if (path === '/__polani/hero/mclendon-poster.webp') return redirect(heroPoster, 307);
@@ -751,11 +754,9 @@ export async function servePreview(req, res, { publicSite = false } = {}) {
       const hero = optimizeHomepageMotion(ordered).replace('src:"/home/hero.mp4",mobileSrc:"/home/hero-m.webm"',
         'src:' + JSON.stringify(heroDesktop) + ',mobileSrc:' + JSON.stringify(heroMobile))
         .replace('muted:!0,playsInline:!0,preload:"none",onEnded:',
-          'muted:!0,playsInline:!0,preload:"auto",suppressHydrationWarning:!0,poster:' + JSON.stringify(heroPoster) + ',onEnded:')
-        .replace(/(onEnded:\(\)=>\{let e=new [^{}]+\{type:"chars"\}\);[^}]+\}\),[^;]*?)\.timeline\(\)(?=\.to\(s\.current,\{opacity:1,duration:\.8)/,
-          '$1.timeline().timeScale(2)')
-        // Keep letters in word groups so the portrait title wraps at spaces.
-        .replace(/(onEnded:\(\)=>\{let e=new [^{}]+\{type:)"chars"/, '$1"words,chars"');
+          'muted:!0,playsInline:!0,preload:"auto",suppressHydrationWarning:!0,poster:' + selectedPoster + ',onEnded:')
+        .replace(/onEnded:\(\)=>\{let e=new ([\w$.]+)\(i\.current,\{type:"chars"\}\);([\w$.]+)\.set\(e\.chars,[\s\S]*?\},0\)\}(?=,className:"block h-full w-full object-cover")/,
+          (_, split, gsap) => 'onPlaying:e=>(' + syncFlagshipTitle.toString() + ')(e.currentTarget,i.current,s.current,' + gsap + ',' + split + ')');
       const about = hero.includes('"AboutInvestor.Projects"')
         ? hero.replaceAll('src:e.image,alt:e.name,fill:!0', 'src:e.image,alt:"",fill:!0')
         : hero;

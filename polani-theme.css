@@ -394,11 +394,11 @@ h1.huge[class~="text-[10.5vw]"] {
 
 /* The title stays live over the last shot, including when video is unavailable. */
 .relative:has(> video[poster*="/hero/mclendon-"]) {
-  --flagship-landing: url('/__polani/hero/mclendon-aerial-settled.webp');
+  --flagship-landing: url('/__polani/hero/mclendon-glide-settled.webp');
 }
 @media (max-aspect-ratio: 7/5) {
   .relative:has(> video[poster*="/hero/mclendon-"]) {
-    --flagship-landing: url('/__polani/hero/mclendon-aerial-settled-mobile.webp');
+    --flagship-landing: url('/__polani/hero/mclendon-glide-settled-mobile.webp');
   }
 }
 /* Keep the rooflines below the navigation when a wider screen trims the frame. */
