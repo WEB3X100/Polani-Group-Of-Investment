@@ -9,7 +9,7 @@ import { renderDevelopmentCards } from '../assets/development-cards.mjs';
 import { pickerMarkup as projectPickerMarkup, taraMarkup as taraDetailMarkup, projectsHeroImage, projectsHeroMobileImage, projectsHeroCopy, taraStudioImage, taraStudioMobileImage } from '../assets/projects-page.mjs';
 import { aboutPath } from '../assets/about-content.mjs';
 import { integrateFlagshipExplorer } from '../assets/flagship-explorer.mjs';
-import { heroDesktop, heroHeading, heroMobile, heroPoster, heroMobilePoster, syncFlagshipTitle, portraitFraming, playFlagshipFilm, stillPreference } from '../assets/flagship-hero.mjs';
+import { heroDesktop, heroHeading, heroMobile, heroPoster, heroMobilePoster, portraitFraming, playFlagshipFilm, stillPreference } from '../assets/flagship-hero.mjs';
 import { flagshipPath, flagshipInner } from '../assets/flagship.mjs';
 import { mapPage, notFoundPage } from '../assets/public-pages.mjs';
 import { publicOrigin, socialImagePath, updateDocumentMetadata, updateFlightMetadata } from '../assets/site-metadata.mjs';
@@ -149,8 +149,8 @@ export const localFiles = new Map([
   [heroMobile, ['../assets/flagship/hero-mobile.mp4', 'video/mp4']],
   [heroPoster, ['../assets/flagship/hero-poster.webp', 'image/webp']],
   [heroMobilePoster, ['../assets/flagship/hero-poster-mobile.webp', 'image/webp']],
-  ['/__polani/hero/mclendon-glide-settled.webp', ['../assets/flagship/hero-settled.webp', 'image/webp']],
-  ['/__polani/hero/mclendon-glide-settled-mobile.webp', ['../assets/flagship/hero-settled-mobile.webp', 'image/webp']],
+  ['/__polani/hero/mclendon-film-settled.webp', ['../assets/flagship/hero-settled.webp', 'image/webp']],
+  ['/__polani/hero/mclendon-film-settled-mobile.webp', ['../assets/flagship/hero-settled-mobile.webp', 'image/webp']],
   ['/review-links', ['../review-links.html', 'text/html; charset=utf-8']],
   ['/farhad-plaza-hero-4k.png', ['../assets/farhad-plaza-hero-cinematic-v2-4k.png', 'image/png']],
   ['/scroll-world', ['../scroll-world.html', 'text/html; charset=utf-8']],
@@ -598,8 +598,8 @@ export async function servePreview(req, res, { publicSite = false } = {}) {
   if (path === '/home/hero.mp4' || /^\/__polani\/hero\/tara-farms-desktop(?:-v[23])?\.mp4$/.test(path)) return redirect(heroDesktop, 307);
   if (path === '/home/hero-m.webm' || /^\/__polani\/hero\/tara-farms-mobile(?:-v[23])?\.mp4$/.test(path)) return redirect(heroMobile, 307);
   if (path === '/__polani/hero/tara-farms-first-frame.webp') return redirect(heroPoster, 307);
-  const previousFilm = /^\/__polani\/hero\/mclendon-(?:court|aerial)-(desktop\.mp4|mobile\.mp4|poster\.webp|settled(?:-mobile)?\.webp)$/.exec(path);
-  if (previousFilm) return redirect('/__polani/hero/mclendon-glide-' + previousFilm[1], 307);
+  const previousFilm = /^\/__polani\/hero\/mclendon-(?:court|aerial|glide)-(desktop\.mp4|mobile\.mp4|poster(?:-mobile)?\.webp|settled(?:-mobile)?\.webp)$/.exec(path);
+  if (previousFilm) return redirect('/__polani/hero/mclendon-film-' + previousFilm[1], 307);
   if (path === '/__polani/hero/mclendon-desktop.mp4') return redirect(heroDesktop, 307);
   if (path === '/__polani/hero/mclendon-mobile.mp4') return redirect(heroMobile, 307);
   if (path === '/__polani/hero/mclendon-poster.webp') return redirect(heroPoster, 307);
@@ -755,8 +755,8 @@ export async function servePreview(req, res, { publicSite = false } = {}) {
         'src:' + JSON.stringify(heroDesktop) + ',mobileSrc:' + JSON.stringify(heroMobile))
         .replace('muted:!0,playsInline:!0,preload:"none",onEnded:',
           'muted:!0,playsInline:!0,preload:"auto",suppressHydrationWarning:!0,poster:' + selectedPoster + ',onEnded:')
-        .replace(/onEnded:\(\)=>\{let e=new ([\w$.]+)\(i\.current,\{type:"chars"\}\);([\w$.]+)\.set\(e\.chars,[\s\S]*?\},0\)\}(?=,className:"block h-full w-full object-cover")/,
-          (_, split, gsap) => 'onPlaying:e=>(' + syncFlagshipTitle.toString() + ')(e.currentTarget,i.current,s.current,' + gsap + ',' + split + ')');
+        .replace(/onEnded:\(\)=>\{let e=new [\w$.]+\(i\.current,\{type:"chars"\}\);[\w$.]+\.set\(e\.chars,[\s\S]*?\},0\)\}(?=,className:"block h-full w-full object-cover")/,
+          'onEnded:e=>e.currentTarget.parentElement.classList.add("flagship-title-ready")');
       const about = hero.includes('"AboutInvestor.Projects"')
         ? hero.replaceAll('src:e.image,alt:e.name,fill:!0', 'src:e.image,alt:"",fill:!0')
         : hero;
