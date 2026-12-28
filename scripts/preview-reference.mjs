@@ -9,6 +9,7 @@ import { renderDevelopmentCards } from '../assets/development-cards.mjs';
 import { pickerMarkup as projectPickerMarkup, taraMarkup as taraDetailMarkup, projectsHeroImage, projectsHeroMobileImage, projectsHeroCopy, taraStudioImage, taraStudioMobileImage } from '../assets/projects-page.mjs';
 import { aboutPath } from '../assets/about-content.mjs';
 import { integrateFlagshipExplorer } from '../assets/flagship-explorer.mjs';
+import { heroDesktop, heroHeading, heroMobile, heroPoster, playFlagshipFilm, stillPreference } from '../assets/flagship-hero.mjs';
 import { flagshipPath, flagshipInner } from '../assets/flagship.mjs';
 import { mapPage, notFoundPage } from '../assets/public-pages.mjs';
 import { publicOrigin, socialImagePath, updateDocumentMetadata, updateFlightMetadata } from '../assets/site-metadata.mjs';
@@ -24,13 +25,9 @@ const reference = new URL('https://belgradearbor.rs');
 const port = Number(process.env.POLANI_PREVIEW_PORT || 4173);
 const environmentPrefix = '/__preview-environment/';
 const environmentPath = '/pmndrs/drei-assets/456060a26bbeb8fdf79326f224b6d99b8bcce736/hdri/';
-const heroHeading = 'Polani G Investments';
-const heroDesktop = '/__polani/hero/tara-farms-desktop-v3.mp4';
-const heroMobile = '/__polani/hero/tara-farms-mobile-v3.mp4';
-const heroPoster = '/__polani/hero/tara-farms-first-frame.webp';
 const heroVideoMarkup = '<video muted="" playsInline="" preload="auto" poster="' + heroPoster + '" class="block h-full w-full object-cover"></video>';
 // Discover the selected file during HTML parsing. Hydration keeps the same source.
-const heroVideoBootstrap = '<script>{const script=document.currentScript;script.previousElementSibling.src='
+const heroVideoBootstrap = '<script>{const script=document.currentScript;if(!matchMedia(' + JSON.stringify(stillPreference) + ').matches)script.previousElementSibling.src='
   + 'matchMedia("(max-width: 600px)").matches?' + JSON.stringify(heroMobile) + ':' + JSON.stringify(heroDesktop)
   + ';script.remove()}</script>';
 const faviconPath = '/__polani/favicon.png';
@@ -146,9 +143,9 @@ export const localFiles = new Map([
   ['/home/introduction/image2.webp', ['../assets/polani-scroll/mclain-house.webp', 'image/webp']],
   ['/home/introduction/image3.webp', ['../assets/polani-scroll/jefferson-duplex.webp', 'image/webp']],
   ['/home/introduction/image4.webp', ['../assets/polani-scroll/tara-farms-blueprint.webp', 'image/webp']],
-  [heroDesktop, ['../assets/farhad-plaza-hero-1080p.mp4', 'video/mp4']],
-  [heroMobile, ['../assets/farhad-plaza-hero-mobile.mp4', 'video/mp4']],
-  [heroPoster, ['../assets/farhad-plaza-hero-poster.webp', 'image/webp']],
+  [heroDesktop, ['../assets/flagship/hero-desktop.mp4', 'video/mp4']],
+  [heroMobile, ['../assets/flagship/hero-mobile.mp4', 'video/mp4']],
+  [heroPoster, ['../assets/flagship/hero-poster.webp', 'image/webp']],
   ['/review-links', ['../review-links.html', 'text/html; charset=utf-8']],
   ['/farhad-plaza-hero-4k.png', ['../assets/farhad-plaza-hero-cinematic-v2-4k.png', 'image/png']],
   ['/scroll-world', ['../scroll-world.html', 'text/html; charset=utf-8']],
@@ -451,13 +448,14 @@ function optimizeHomepageMotion(script) {
     // Match the existing ease and timing using two DOM updates instead of re-rendering the loader.
     .replace('[m,d]=(0,l.useState)(0),p=(0,e8.x)()', 'bar=(0,l.useRef)(null),percent=(0,l.useRef)(null),p=(0,e8.x)()')
     .replace('p.current?.stop(),r.src=window.matchMedia("(max-width: 600px)").matches&&t?t:e,r.load();let s={value:0};',
-      'p.current?.stop();const src=matchMedia("(max-width: 600px)").matches&&t?t:e;if(r.getAttribute("src")!==src)r.src=src;'
+      'if(matchMedia(' + JSON.stringify(stillPreference) + ').matches){c(!1);r.parentElement.classList.add("flagship-intro-still");return}p.current?.stop();const src=matchMedia("(max-width: 600px)").matches&&t?t:e;if(r.getAttribute("src")!==src)r.src=src;'
       + 'let s={value:0};const update=()=>{if(bar.current)bar.current.style.width=s.value+"%";'
       + 'const label=percent.current?.firstChild,value=String(Math.round(s.value));if(label&&label.nodeValue!==value)label.nodeValue=value};')
     .replace('onUpdate:()=>{d(s.value)},onComplete:()=>{d(100),v.U.to(".loader"',
       'onUpdate:update,onComplete:()=>{update(),v.U.to(".loader"')
     .replace('style:{width:`${m}%`}', 'ref:bar,style:{width:"0%"}')
     .replace('className:"heading-3 mt-4",children:[Math.round(m),"%"]', 'ref:percent,className:"heading-3 mt-4",children:[0,"%"]')
+    .replace('c(!1),r.play(),p.current?.start()', () => 'c(!1),p.current?.start(),(' + playFlagshipFilm.toString() + ')(r)')
     // Keep the same start margin and loop, and suspend decoding after the video scrolls away.
     .replace('let r=new IntersectionObserver(([t])=>{t.isIntersecting&&(r.disconnect(),a.muted=!0,a.getAttribute("src")||(a.src=e,a.load()),a.play().catch(()=>{}))},{rootMargin:t});',
       'let r=new IntersectionObserver(([t])=>{if(t.isIntersecting){a.muted=!0;if(!a.hasAttribute("src"))a.src=e;a.play().catch(()=>{})}else a.pause()},{rootMargin:t});')
@@ -592,8 +590,9 @@ export async function servePreview(req, res, { publicSite = false } = {}) {
     return pipeline(createReadStream(new URL('../assets/homepage.html', import.meta.url)), res);
   }
   if (path === '/opengraph-image.jpg' || path === '/twitter-image.jpg') return redirect(socialImagePath, 307);
-  if (path === '/home/hero.mp4' || /^\/__polani\/hero\/tara-farms-desktop(?:-v2)?\.mp4$/.test(path)) return redirect(heroDesktop, 307);
-  if (path === '/home/hero-m.webm' || /^\/__polani\/hero\/tara-farms-mobile(?:-v2)?\.mp4$/.test(path)) return redirect(heroMobile, 307);
+  if (path === '/home/hero.mp4' || /^\/__polani\/hero\/tara-farms-desktop(?:-v[23])?\.mp4$/.test(path)) return redirect(heroDesktop, 307);
+  if (path === '/home/hero-m.webm' || /^\/__polani\/hero\/tara-farms-mobile(?:-v[23])?\.mp4$/.test(path)) return redirect(heroMobile, 307);
+  if (path === '/__polani/hero/tara-farms-first-frame.webp') return redirect(heroPoster, 307);
   if (serbianPrefix.test(path) || legacyUnprefixedPage.test(path)) {
     const englishPath = '/en' + path.replace(serbianPrefix, '').replace(/\/$/, '');
     return redirect(englishPath);
@@ -747,7 +746,9 @@ export async function servePreview(req, res, { publicSite = false } = {}) {
         .replace('muted:!0,playsInline:!0,preload:"none",onEnded:',
           'muted:!0,playsInline:!0,preload:"auto",suppressHydrationWarning:!0,poster:' + JSON.stringify(heroPoster) + ',onEnded:')
         .replace(/(onEnded:\(\)=>\{let e=new [^{}]+\{type:"chars"\}\);[^}]+\}\),[^;]*?)\.timeline\(\)(?=\.to\(s\.current,\{opacity:1,duration:\.8)/,
-          '$1.timeline().timeScale(2)');
+          '$1.timeline().timeScale(2)')
+        // Keep letters in word groups so the portrait title wraps at spaces.
+        .replace(/(onEnded:\(\)=>\{let e=new [^{}]+\{type:)"chars"/, '$1"words,chars"');
       const about = hero.includes('"AboutInvestor.Projects"')
         ? hero.replaceAll('src:e.image,alt:e.name,fill:!0', 'src:e.image,alt:"",fill:!0')
         : hero;
