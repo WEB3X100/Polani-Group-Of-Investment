@@ -146,6 +146,7 @@ export const localFiles = new Map([
   [heroDesktop, ['../assets/flagship/hero-desktop.mp4', 'video/mp4']],
   [heroMobile, ['../assets/flagship/hero-mobile.mp4', 'video/mp4']],
   [heroPoster, ['../assets/flagship/hero-poster.webp', 'image/webp']],
+  ['/__polani/hero/mclendon-court-settled.webp', ['../assets/flagship/hero-settled.webp', 'image/webp']],
   ['/review-links', ['../review-links.html', 'text/html; charset=utf-8']],
   ['/farhad-plaza-hero-4k.png', ['../assets/farhad-plaza-hero-cinematic-v2-4k.png', 'image/png']],
   ['/scroll-world', ['../scroll-world.html', 'text/html; charset=utf-8']],
@@ -593,6 +594,9 @@ export async function servePreview(req, res, { publicSite = false } = {}) {
   if (path === '/home/hero.mp4' || /^\/__polani\/hero\/tara-farms-desktop(?:-v[23])?\.mp4$/.test(path)) return redirect(heroDesktop, 307);
   if (path === '/home/hero-m.webm' || /^\/__polani\/hero\/tara-farms-mobile(?:-v[23])?\.mp4$/.test(path)) return redirect(heroMobile, 307);
   if (path === '/__polani/hero/tara-farms-first-frame.webp') return redirect(heroPoster, 307);
+  if (path === '/__polani/hero/mclendon-desktop.mp4') return redirect(heroDesktop, 307);
+  if (path === '/__polani/hero/mclendon-mobile.mp4') return redirect(heroMobile, 307);
+  if (path === '/__polani/hero/mclendon-poster.webp') return redirect(heroPoster, 307);
   if (serbianPrefix.test(path) || legacyUnprefixedPage.test(path)) {
     const englishPath = '/en' + path.replace(serbianPrefix, '').replace(/\/$/, '');
     return redirect(englishPath);
