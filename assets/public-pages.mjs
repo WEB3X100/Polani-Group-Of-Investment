@@ -55,7 +55,7 @@ const header = `
 <header class="public-nav">
   <details><summary>Menu</summary>
     <nav aria-label="Main navigation">
-      <a href="/">Home</a><a href="/en/about-the-investor">About Us</a><a href="${projectsPath}">Projects</a><a href="/en/3d">3D Map</a><a href="/en/faq">FAQ</a><a href="/en/privacy-policy">Privacy policy</a>
+      <a href="/">Home</a><a href="/en/about-the-investor">About Us</a><a href="${projectsPath}">Projects</a><a href="/en/3d">3D Experience</a><a href="/en/faq">FAQ</a><a href="/en/privacy-policy">Privacy policy</a>
     </nav>
   </details>
   <a class="public-home" href="/" aria-label="Polani Group of Investments home"><img src="/__polani/plaza.png" alt="" width="85" height="35"></a>
@@ -109,6 +109,15 @@ export function renderContactPage(contactForm) {
 export const mapPage = page({
   path: '/en/3d',
   main: '<main class="public-map" id="page-content"><h1 class="heading-1">3D Explorer</h1><p>Explore Polani properties across Dallas–Fort Worth. Select a property by name or choose a pin to view its address, available photos and a Google Satellite link.</p><a class="public-text-link" href="/en/3d?view=retail">Explore McLendon-Chisholm in 3D →</a><iframe src="/__polani/map/?selected=mclendon-chisholm" title="Interactive Dallas–Fort Worth project map"></iframe></main>',
+});
+
+export const explorerPlanPage = page({
+  path: '/en/3d',
+  main: `<main class="public-map" id="page-content"><h1 class="heading-1">McLendon-Chisholm</h1>
+    <p>The interactive scene couldn’t load. Explore the site plan below or try 3D again.</p>
+    <p><a class="public-text-link" href="/en/3d">Retry 3D</a> · <a class="public-text-link" href="/en/3d?view=map">Portfolio map</a></p>
+    <a href="${flagshipPath}"><img src="/__polani/flagship/overhead.webp" width="1200" height="1200" style="display:block;width:min(100%,42rem);height:auto" alt="Overhead view of the two McLendon-Chisholm retail buildings and shared parking court"></a>
+    <a class="public-text-link" href="${flagshipPath}">View project details →</a></main>`,
 });
 
 export const privacyPage = page({

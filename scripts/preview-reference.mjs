@@ -12,7 +12,7 @@ import { aboutPath } from '../assets/about-content.mjs';
 import { integrateFlagshipExplorer } from '../assets/flagship-explorer.mjs';
 import { heroDesktop, heroHeading, heroMobile, heroPoster, playHeroFilm, stillPreference } from '../assets/flagship-hero.mjs';
 import { flagshipPath, flagshipInner, flagshipProject, flagshipSummary } from '../assets/flagship.mjs';
-import { mapPage, notFoundPage } from '../assets/public-pages.mjs';
+import { mapPage, explorerPlanPage, notFoundPage } from '../assets/public-pages.mjs';
 import { publicOrigin, socialImagePath, updateDocumentMetadata, updateFlightMetadata, portfolioSchema } from '../assets/site-metadata.mjs';
 import { aboutHtmlRewriter, replaceAboutFlightCopy } from '../assets/about-preview.mjs';
 
@@ -37,7 +37,6 @@ const locationArt = '/__polani/location-vision.webp';
 const projectMapUrl = '/__polani/map/';
 const explorerPath = '/en/3d';
 const explorerRoutingScript = '/__polani/explorer-routing.js';
-const mobileUserAgent = /Android|iPhone|iPad|iPod|Mobile|Windows Phone/i;
 const projectMapTitle = 'Polani projects across Dallas–Fort Worth';
 const installmentAerial = '/__polani/installment-aerial-4k.webp';
 const installmentAerialMobile = '/__polani/installment-aerial-1600.webp';
@@ -636,11 +635,11 @@ export async function servePreview(req, res, { publicSite = false } = {}) {
   if (path === explorerPath) {
     res.setHeader('Cache-Control', 'private, no-store');
     res.setHeader('Vary', 'User-Agent, Sec-CH-UA-Mobile');
-    if (localURL.searchParams.get('view') === 'map' || localURL.searchParams.get('view') !== 'retail' && (req.headers['sec-ch-ua-mobile'] === '?1'
-      || mobileUserAgent.test(req.headers['user-agent'] ?? ''))) {
+    const view = localURL.searchParams.get('view');
+    if (view === 'map' || view === 'plan') {
       // Next's Link navigation falls back to the document on a non-Flight response.
       return res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' })
-        .end(req.method === 'HEAD' ? '' : mapPage);
+        .end(req.method === 'HEAD' ? '' : view === 'map' ? mapPage : explorerPlanPage);
     }
   }
   if (path === '/sitemap.xml') {

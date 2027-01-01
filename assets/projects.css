@@ -186,7 +186,20 @@
 .flagship-nearby-panel strong { font-size:.9rem; line-height:1.25; }
 .flagship-nearby-panel small,.flagship-distance { font-size:.75rem; }
 .flagship-distance { white-space:nowrap; color:#715a3b; }
+.polani-touch-scene, .polani-touch-scene canvas { touch-action:none; }
+.flagship-camera-stepper {
+  position:fixed; top:1.5rem; right:1.5rem; z-index:21; display:flex; align-items:center;
+  border:1px solid #c5b48b; border-radius:2rem; background:#fcfaef; color:#373930;
+}
+.flagship-camera-stepper button { min-width:44px; min-height:44px; font-size:1.5rem; cursor:pointer; }
+.flagship-camera-stepper span { font-size:.8rem; font-variant-numeric:tabular-nums; white-space:nowrap; }
+.flagship-camera-stepper button:focus-visible { outline:2px solid #927044; border-radius:2rem; }
 @media(max-width:900px) {
   .flagship-nearby { top:5.65rem; left:1.25rem; }
+  .flagship-camera-stepper { top:5.65rem; right:1.25rem; }
   .flagship-nearby-panel { max-height:calc(100dvh - 11.5rem); }
+}
+@media(max-width:360px) {
+  .flagship-nearby { left:.5rem; }
+  .flagship-camera-stepper { right:.5rem; }
 }

@@ -3,6 +3,19 @@ import { flagshipPath } from './flagship.mjs';
 // The wider orbit keeps each reference waypoint's subject, tilt and transition.
 function flagshipComponents(React, useGLTF, useFrame, useThree, detailPath) {
   const h = React.createElement;
+  const handheld = typeof window !== 'undefined' && window.matchMedia('(pointer: coarse), (max-width: 700px)').matches;
+  class MobileSceneBoundary extends React.Component {
+    state = { failed: false };
+    static getDerivedStateFromError() { return { failed: true }; }
+    componentDidCatch() { window.location.replace('/en/3d?view=plan'); }
+    render() { return this.state.failed ? null : this.props.children; }
+  }
+  function MobileAngles({ index, select, count }) {
+    return h('nav', { className: 'flagship-camera-stepper', 'aria-label': 'Camera views' },
+      h('button', { type: 'button', 'aria-label': 'Previous view angle', onClick: () => select((index + count - 1) % count) }, '‹'),
+      h('span', { 'aria-live': 'polite', 'aria-atomic': true }, 'View ' + (index + 1) + ' / ' + count),
+      h('button', { type: 'button', 'aria-label': 'Next view angle', onClick: () => select((index + 1) % count) }, '›'));
+  }
   const shells = [{ id: 'Building_1', name: 'Building 1', area: '11,000 SF' },
     { id: 'Building_2', name: 'Building 2', area: '2,500 SF' }];
   // Google Maps public place pins. Distances are straight-line from SH 205 / FM 550.
@@ -48,6 +61,7 @@ function flagshipComponents(React, useGLTF, useFrame, useThree, detailPath) {
           h('a',{href:place.url,target:'_blank',rel:'noopener noreferrer','aria-label':place.name+' on Google Maps'},
             h('span',null,h('strong',null,place.name),h('small',null,place.type)),
             h('span',{className:'flagship-distance'},place.distance.toFixed(2)+' mi '+place.direction+' ↗'))))),
+        handheld && h('a',{className:'flagship-utilities',href:'/en/3d?view=map'},'Portfolio map →'),
         h('a',{className:'flagship-utilities',href:'https://mclendon-chisholm.com/new-resident-information',target:'_blank',rel:'noopener noreferrer'},'City utility contacts ↗'),
         h('small',{className:'flagship-aerial-credit'},'Places on Google Maps · Aerial imagery: USDA NAIP / USGS. Neighboring buildings are illustrative.')));
   }
@@ -252,10 +266,10 @@ function flagshipComponents(React, useGLTF, useFrame, useThree, detailPath) {
     }
     return h(React.Fragment, null,h('fog',{attach:'fog',ref:haze,args:['#c7d1cb',15,104]}),
       h('hemisphereLight', { ref:fill, intensity: 1.05, color:'#fff6df', groundColor:'#817b70' }),
-      h('primitive', {object:scene,onClick:event=>{const target=hit(event.object);if(target){event.stopPropagation();clear();if(target.place)onNearby(target.place.id);else onSelect(target);}},
+      h('primitive', {object:scene,onClick:event=>{if(event.delta>6)return;const target=hit(event.object);if(target){event.stopPropagation();clear();if(target.place)onNearby(target.place.id);else onSelect(target);}},
       onPointerMove:move,onPointerOut:clear}));
   }
-  return { Scene, Panel, Filters, useFilter, Nearby };
+  return { Scene, Panel, Filters, useFilter, Nearby, MobileAngles, MobileSceneBoundary, handheld };
 }
 
 export function integrateFlagshipExplorer(script) {
@@ -266,14 +280,19 @@ export function integrateFlagshipExplorer(script) {
   return (script.slice(0,start) + '(0,F.jsx)(flagship.Scene,{filteredIds:P,onSelect:y,onNearby:setNearbyPlace,retail:c==="retail",dayProgress:h}),' + script.slice(end))
     .replace('function sI(){', 'const flagship=('+flagshipComponents.toString()+')(N,eh.f,j.f,V.f,'+JSON.stringify(flagshipPath)+');const districtOrbit=sD.map(({position,lookAt})=>({lookAt,position:position.map((p,i)=>lookAt[i]+(p-lookAt[i])*1.24)}));function sI(){const [nearbyPlace,setNearbyPlace]=N.useState(null);')
     .replace('(0,F.jsx)(sR,{startIndex:3,index:a,onIndexChange:i})','(0,F.jsx)(sR,{waypoints:districtOrbit,startIndex:3,index:a,onIndexChange:i})')
-    .replace('V,(0,F.jsx)(sB,{activeIndex:a,onSelect:i})','V,(0,F.jsx)(sB,{activeIndex:a,onSelect:i}),(0,F.jsx)(flagship.Nearby,{selected:nearbyPlace,setSelected:setNearbyPlace,covered:z})')
-    .replaceAll('(0,F.jsx)(sA,{})','(0,F.jsx)(sA,{y:16,domeHeight:12,opacity:.28})')
+    .replace('V,(0,F.jsx)(sB,{activeIndex:a,onSelect:i})','V,flagship.handheld?(!z&&(0,F.jsx)(flagship.MobileAngles,{index:a,select:i,count:districtOrbit.length})):(0,F.jsx)(sB,{activeIndex:a,onSelect:i}),(0,F.jsx)(flagship.Nearby,{selected:nearbyPlace,setSelected:setNearbyPlace,covered:z})')
+    // Keep the same model, camera path, picking and daylight controls, at a phone-sized GPU budget.
+    .replace('dpr:t,shadows:{type:L.i8},gl:{toneMappingExposure:1.1}', 'className:flagship.handheld?"polani-touch-scene":void 0,dpr:flagship.handheld?1:t,shadows:flagship.handheld?false:{type:L.i8},gl:{toneMappingExposure:1.1,antialias:!flagship.handheld}')
+    .replaceAll('(0,F.jsx)(au,{depthBuffer:!0})','!flagship.handheld&&(0,F.jsx)(au,{depthBuffer:!0})')
+    .replaceAll('(0,F.jsx)(n3,{preset:"dawn"', '!flagship.handheld&&(0,F.jsx)(n3,{preset:"dawn"')
+    .replaceAll('(0,F.jsx)(sA,{})','!flagship.handheld&&(0,F.jsx)(sA,{y:16,domeHeight:12,opacity:.28})')
     .replaceAll('{filteredIds:P,filtersProps:B}=sl()', '{filteredIds:P,filtersProps:B}=flagship.useFilter()')
     .replaceAll('(0,F.jsx)(aO,{space:w,onClose:G})', '(0,F.jsx)(flagship.Panel,{space:w,onClose:G})')
     .replace('(0,F.jsx)(sn.U,{className:"h-full justify-between",is3d:!0,...i})','(0,F.jsx)(flagship.Filters,i)')
     .replace('src:"/navigation.svg",alt:"Navigation"', 'src:"/__polani/flagship/orientation.svg",alt:"McLendon-Chisholm retail buildings"')
     .replace('children:r("3DResidencies.navigation.navigation")', 'children:"McLendon-Chisholm"')
     .replace('{key:"residences",label:n("3DResidencies.menu.overlay.residences")},','')
-    .replace('e?(0,F.jsx)(sI,{}):(0,F.jsx)(sC,{})', '(0,F.jsx)(sI,{})')
-    .replace(/eh\.f\.preload\("\/glb\/test2\/[^"]+"\)[;,]/g,';');
+    .replace('e?(0,F.jsx)(sI,{}):(0,F.jsx)(sC,{})', 'flagship.handheld?(0,F.jsx)(flagship.MobileSceneBoundary,{children:(0,F.jsx)(sI,{})}):(0,F.jsx)(sI,{})')
+    .replace(/eh\.f\.preload\("\/glb\/test2\/[^"]+"\)[;,]/g,';')
+    .replace('ex.f.preload(eE);', '');
 }

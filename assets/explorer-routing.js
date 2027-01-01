@@ -10,13 +10,17 @@
     || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   if (!touch) return;
 
-  const mapURL = (url) => {
-    url.searchParams.set('view', 'map');
-    return url.href;
-  };
   if (location.pathname === explore) {
-    const url = new URL(location.href);
-    if (!['retail','map'].includes(url.searchParams.get('view'))) location.replace(mapURL(url));
+    // These canvas events do not bubble. Capture them before the renderer starts.
+    const showPlan = (event) => {
+      if (location.pathname !== explore || (event && !event.target.closest?.('.polani-touch-scene'))) return;
+      const url = new URL(location.href);
+      url.searchParams.set('view', 'plan');
+      location.replace(url);
+    };
+    if (!window.WebGL2RenderingContext) { showPlan(); return; }
+    window.addEventListener('webglcontextcreationerror', showPlan, true);
+    window.addEventListener('webglcontextlost', showPlan, true);
     return;
   }
 
@@ -25,9 +29,9 @@
     const link = event.target instanceof Element && event.target.closest('a[href]');
     if (!link || link.target === '_blank') return;
     const url = new URL(link.href);
-    if (url.origin !== location.origin || url.pathname !== explore || url.searchParams.get('view') === 'retail') return;
+    if (url.origin !== location.origin || url.pathname !== explore) return;
     event.preventDefault();
     event.stopPropagation();
-    location.assign(mapURL(url));
+    location.assign(url.href);
   }, true);
 })();
