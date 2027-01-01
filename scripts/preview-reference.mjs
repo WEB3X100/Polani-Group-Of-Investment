@@ -617,8 +617,13 @@ function contactPhoto({ width }) {
 
 function optimizePageImages(html, pathname) {
   if (pathname.replace(/\/$/, '') === '/en/contact') {
-    return html.replace(/\/_next\/image\?url=%2Fcontact%2Fcontact\.webp&(?:amp;)?w=(\d+)(?:&(?:amp;)?(?:q|dpl)=[\w.-]+)*/gi,
-      (_, width) => contactPhoto({ width: Number(width) }));
+    return html
+      .replace(/\/_next\/image\?url=%2Fcontact%2Fcontact\.webp&(?:amp;)?w=(\d+)(?:&(?:amp;)?(?:q|dpl)=[\w.-]+)*/gi,
+        (_, width) => contactPhoto({ width: Number(width) }))
+      // Keep delegated controls for later in-site navigation without delaying
+      // DOMContentLoaded for a calculator or development card on another page.
+      .replace('src="/__polani/development-card-controls.js" defer', 'src="/__polani/development-card-controls.js" async fetchpriority="low"')
+      .replace('type="module" src="/__polani/project-investment.mjs"', 'type="module" async fetchpriority="low" src="/__polani/project-investment.mjs"');
   }
   if (projectDetails.has(pathname) || taraDetailRoute.test(pathname)) {
     // The new project detail has its own high-priority image/model. The inherited

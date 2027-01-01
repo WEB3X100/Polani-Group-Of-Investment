@@ -4,6 +4,7 @@
   "buildCommand": "node scripts/build-preview.mjs",
   "outputDirectory": "dist",
   "routes": [
+    { "src": "/en/contact", "methods": ["GET", "HEAD"], "missing": [{"type":"header","key":"rsc"},{"type":"query","key":"_rsc"},{"type":"header","key":"next-router-prefetch"},{"type":"header","key":"next-router-state-tree"}], "dest": "/__polani/contact.html", "headers": { "Vary": "RSC, Next-Router-Prefetch, Next-Router-State-Tree, Next-Url, Accept-Encoding", "Content-Security-Policy": "form-action 'none'; connect-src 'self' blob: https://www.gstatic.com/draco/ https://raw.githack.com/pmndrs/drei-assets/; base-uri 'self'" } },
     { "src": "/en", "methods": ["GET", "HEAD"], "dest": "/__polani/home.html", "headers": { "Content-Security-Policy": "form-action 'none'; connect-src 'self' blob: https://www.gstatic.com/draco/ https://raw.githack.com/pmndrs/drei-assets/; base-uri 'self'" } },
     { "src": "/_next/static/immutable/(chunks|media)/[^/]+\\.(css|woff2?|ttf|otf)", "headers": { "Cache-Control": "public, max-age=31536000, immutable" }, "continue": true },
     { "src": "/__polani/styles-[a-f0-9]{16}\\.css", "headers": { "Cache-Control": "public, max-age=31536000, immutable" }, "continue": true },

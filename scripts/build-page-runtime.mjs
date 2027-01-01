@@ -60,7 +60,17 @@ export async function buildPageRuntime(output, home) {
   }
   try {
     discover(home);
-    await batch(['/en/3d','/en/residences','/en/residences/a-1-01','/en/about-the-investor','/en/faq','/en/privacy-policy','/en/contact'],
+    // Contact has no per-visitor HTML. Build the same branded document used by
+    // the adapter once, keeping Flight requests on the normal router.
+    const contactResponse = await get('/en/contact');
+    const contact = await contactResponse.text();
+    if (!contactResponse.headers.get('content-type')?.includes('text/html') ||
+        !contact.includes('name="firstName"') || !contact.includes('/__polani/contact-')) {
+      throw Error('Expected the branded Contact form and responsive photo');
+    }
+    discover(contact);
+    await writeFile(new URL('__polani/contact.html',output),contact);
+    await batch(['/en/3d','/en/residences','/en/residences/a-1-01','/en/about-the-investor','/en/faq','/en/privacy-policy'],
       async path=>discover(await (await get(path)).text()));
     await batch(assets,save);
     await batch([...fonts].filter(path => !built.has(path)),save);
