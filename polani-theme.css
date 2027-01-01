@@ -555,3 +555,10 @@ h1.huge[class~="text-[10.5vw]"] {
     translate: 0 calc(-1 * clamp(2.75rem, 6svh, 4rem));
   }
 }
+
+@media (max-width: 48rem) {
+  /* Keep the About Us image zoom inside its slide during the reveal. */
+  #ProjectsTablet {
+    overflow-x: clip;
+  }
+}
