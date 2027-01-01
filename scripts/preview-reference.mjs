@@ -153,6 +153,10 @@ export const localFiles = new Map([
   ]),
   ...[...new Set(portfolioProjects.flatMap(p => [aerialPath(p), detailPhoto(p).src]))].map(url =>
     [url, ['../assets' + url.slice('/__polani'.length), 'image/webp']]),
+  ...portfolioProjects.flatMap(project => ['plan.webp', 'studio.webp', 'site.glb'].map(suffix => {
+    const file = '/project-models/' + project.id + '-' + suffix;
+    return ['/__polani' + file, ['../assets' + file, suffix.endsWith('.glb') ? 'model/gltf-binary' : 'image/webp']];
+  })),
   [projectMapUrl + 'maplibre-gl.js', ['../assets/polani-map/vendor/maplibre-gl.js', 'text/javascript; charset=utf-8']],
   [projectMapUrl + 'maplibre-gl.css', ['../assets/polani-map/vendor/maplibre-gl.css', 'text/css; charset=utf-8']],
   ['/home/introduction/image1.webp', ['../assets/polani-scroll/tara-farms-aerial.webp', 'image/webp']],

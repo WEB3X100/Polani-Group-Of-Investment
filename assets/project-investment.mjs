@@ -100,7 +100,60 @@ function initializeCalculator(panel) {
   updateScenario();
 }
 
+async function openPortfolioModel(frame) {
+  if (!frame?.isConnected || frame.dataset.modelState) return;
+  const figure = frame.closest('figure');
+  const button = figure.querySelector('[data-open-model]');
+  if (!button) return;
+  const status = figure.querySelector('.portfolio-model-status');
+  const viewer = document.createElement('model-viewer');
+  frame.dataset.modelState = 'loading';
+  status.textContent = 'Loading 3D…';
+  const restorePoster = () => {
+    viewer.remove();
+    button.hidden = false;
+    delete frame.dataset.modelState;
+    status.textContent = '3D unavailable. The project image is shown above.';
+  };
+  try {
+    await import('/__polani/flagship/model-viewer.min.js');
+    if (!frame.isConnected) return;
+    viewer.setAttribute('alt', button.getAttribute('aria-label'));
+    viewer.setAttribute('camera-controls', '');
+    viewer.setAttribute('touch-action', 'pan-y');
+    viewer.setAttribute('camera-orbit', frame.dataset.orbit);
+    viewer.setAttribute('field-of-view', '32deg');
+    viewer.setAttribute('shadow-intensity', '.65');
+    viewer.setAttribute('shadow-softness', '.9');
+    viewer.setAttribute('environment-image', 'neutral');
+    viewer.setAttribute('loading', 'eager');
+    viewer.style.opacity = '0';
+    viewer.addEventListener('error', restorePoster, {once:true});
+    viewer.addEventListener('load', () => {
+      viewer.style.opacity = '1';
+      frame.dataset.modelState = 'ready';
+      status.textContent = 'Drag to rotate';
+      button.hidden = true;
+      viewer.focus();
+    }, {once:true});
+    viewer.setAttribute('src', frame.dataset.modelSrc);
+    frame.append(viewer);
+  } catch {
+    restorePoster();
+  }
+}
+
 if (typeof document !== 'undefined') {
+  // The fragment preserves the visitor's choice if hydration remounts the figure.
+  const openRequestedModel = () => {
+    if (location.hash === '#model-3d') openPortfolioModel(document.querySelector('[data-model-src]'));
+  };
+  if (!customElements.get('polani-project-model')) {
+    customElements.define('polani-project-model', class extends HTMLElement {
+      connectedCallback() { requestAnimationFrame(openRequestedModel); }
+    });
+  }
+  window.addEventListener('hashchange', openRequestedModel);
   const selector = '[data-phase-calculator]';
   document.querySelectorAll(selector).forEach(initializeCalculator);
   if (!document.querySelector('.public-site')) {
@@ -115,6 +168,12 @@ if (typeof document !== 'undefined') {
     }).observe(document.body, { childList: true, subtree: true });
   }
   document.addEventListener('click', async (event) => {
+    const openModel = event.target.closest('[data-open-model]');
+    if (openModel && !event.ctrlKey && !event.metaKey && !event.shiftKey && !event.altKey) {
+      event.preventDefault();
+      if (location.hash !== openModel.hash) history.replaceState(history.state, '', openModel.hash);
+      return openPortfolioModel(openModel.closest('figure').querySelector('[data-model-src]'));
+    }
     const share = event.target.closest('.tara-detail-share');
     if (!share) return;
     const status = share.parentElement.querySelector('[data-share-status]');

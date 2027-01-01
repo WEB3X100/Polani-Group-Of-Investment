@@ -1,5 +1,5 @@
 import { flagshipCard, projectArrow as arrow } from './flagship.mjs';
-import { projects, portfolioProjects, tara, aerialPath, detailPhoto, detailPath, portfolioDescription } from './polani-map/projects.mjs';
+import { projects, portfolioProjects, tara, detailPath, portfolioDescription } from './polani-map/projects.mjs';
 import { milestones, example, dollars, compactDollars, calculateScenario } from './project-investment.mjs';
 
 export const projectsPath = '/en/residences';
@@ -65,15 +65,15 @@ function factsMarkup(rows) {
 
 function portfolioCard(project) {
   const isTara = project === tara;
-  const src = isTara ? '/__polani/tara-farms-site-plan.webp' : aerialPath(project);
+  const src = isTara ? '/__polani/tara-farms-site-plan.webp' : '/__polani/project-models/' + project.id + '-plan.webp';
   const alt = isTara ? 'Illustrative overhead site plan of Tara Farms Plaza and its parking court'
-    : 'Aerial site context around ' + (project.id === 'leonard' ? 'North Oak Street in Leonard' : project.address);
+    : 'Illustrative overhead model of ' + (project.id === 'leonard' ? 'vacant land on North Oak Street in Leonard' : project.name);
   const facts = isTara ? [['Project status', 'Completed'], ['Floor area', project.area]] :
     [['Property type', project.type], ['Area', project.area], [project.acquired ? 'Acquired' : 'Since', project.acquired ?? project.since]];
   if (project.tenants) facts.push(['Tenants', project.tenants]);
   if (project.approval) facts.push(['Approval', project.approval]);
   return `<a class="residenceCard polani-plaza-card" href="${detailPath(project)}" data-project-phase="${project.phase ?? 'holding'}">
-    <div class="polani-plaza-card-media"><img${isTara ? '' : ' class="portfolio-aerial"'} src="${src}" alt="${alt}" width="800" height="800" loading="lazy" decoding="async"></div>
+    <div class="polani-plaza-card-media"><img src="${src}" alt="${alt}" width="800" height="800" loading="lazy" decoding="async"></div>
     <h3 class="heading-2">${project.name}</h3><p class="paragraph">${project.address}</p>
     <dl class="plaza-card-facts">${factsMarkup(facts)}</dl>
     <span class="polani-plaza-card-more">See more ${arrow}</span></a>`;
@@ -89,6 +89,23 @@ export const pickerMarkup = `
     </div>
   </div>`;
 
+function modelFigure(project) {
+  const base = '/__polani/project-models/' + project.id;
+  const captions = {
+    leonard: 'Illustrative land study · Parcel boundaries unconfirmed',
+    jefferson: 'Illustrative model of a representative home',
+    plano: 'Illustrative building massing · Based on aerial imagery',
+    murdock: 'Illustrative site model · Historical exterior reference',
+  };
+  const caption = captions[project.id] ?? 'Illustrative site model';
+  const orbit = project.id === 'plano' ? '204deg 60deg 110%' : '24deg 60deg 110%';
+  return `<polani-project-model class="portfolio-model-frame" data-model-src="${base}-site.glb" data-orbit="${orbit}">
+      <img src="${base}-studio.webp" width="1280" height="1024" alt="Oblique architectural study of ${project.name}" fetchpriority="high" decoding="async">
+    </polani-project-model><figcaption class="portfolio-model-caption"><span>${caption}</span>
+      <a class="portfolio-model-open" href="#model-3d" data-open-model aria-label="View ${project.name} in 3D">View in 3D</a>
+      <span role="status" class="portfolio-model-status"></span></figcaption>`;
+}
+
 function portfolioDetail(project) {
   const isTara = project === tara;
   const metrics = [
@@ -99,10 +116,9 @@ function portfolioDetail(project) {
   if (project.tenants) metrics.push(['Tenants', project.tenants]);
   if (isTara) metrics.push(['Project status', 'Completed']);
   if (project.approval) metrics.push(['Approval', project.approval]);
-  const photo = isTara ? null : detailPhoto(project);
   const figure = isTara
     ? '<picture><source media="(max-width: 54rem)" srcset="' + taraStudioMobileImage + '"><img src="' + taraStudioImage + '" alt="Illustrative aerial model of Tara Farms Plaza, showing its brick storefronts, flat roof, and parking court" width="1536" height="1024" fetchpriority="high" decoding="async"></picture><figcaption>Illustrative aerial projection</figcaption>'
-    : '<img src="' + photo.src + '" alt="' + project.name + ' in ' + project.address.split(', ')[1] + '" fetchpriority="high" decoding="async"><figcaption>' + photo.caption + '</figcaption>';
+    : modelFigure(project);
   return `
   <div class="tara-detail-layout">
     <a class="tara-detail-back" href="${projectsPath}#Picker" aria-label="Back to projects">${arrow} Back</a>
