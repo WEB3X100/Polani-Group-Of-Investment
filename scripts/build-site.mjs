@@ -46,6 +46,9 @@ await Promise.all([
   ...Object.entries(siteAssets).map(([target, file]) => copyFile(join(root, file), join(output, '__polani', target))),
   ...['assets/imagery-v3', 'review'].map((path) => cp(join(root, path), join(output, path), { recursive: true })),
   cp(join(root, 'assets/polani-map'), join(output, '__polani/map'), { recursive: true }),
+  cp(join(root, 'assets/project-views'), join(output, '__polani/project-views'), { recursive: true }),
+  cp(join(root, 'assets/flagship'), join(output, '__polani/flagship'), { recursive: true }),
+  copyFile(join(root, 'assets/flagship.mjs'), join(output, '__polani/flagship.mjs')),
   ...['portfolio-returns.css', 'portfolio-returns.js', 'portfolio-returns.json'].map((file) => copyFile(join(root, file), join(output, file))),
   ...['logo.svg', 'frontage.webp', 'polani-sculpted-white-gold.svg', 'polani-stacked.svg'].map((file) => copyFile(join(root, 'assets', file), join(output, 'assets', file))),
 ]);

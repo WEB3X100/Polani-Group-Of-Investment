@@ -65,6 +65,7 @@
   padding: clamp(.85rem, 1.32vw, 1.55rem);
 }
 .polani-plaza-card-media { aspect-ratio: 1 / 1.04; }
+.polani-plaza-card-media .portfolio-aerial { box-sizing: border-box; padding: 6%; }
 .polani-plaza-card h3 { margin-block: clamp(.85rem, 1.65vw, 1.5rem) .45rem; }
 .polani-plaza-card-more svg { transition: translate 220ms ease; }
 .polani-plaza-card:is(:hover, :focus-visible) .polani-plaza-card-more svg { translate: .25rem 0; }

@@ -1,14 +1,26 @@
-import { projects } from './polani-map/projects.mjs';
+import { projects, detailPhoto } from './polani-map/projects.mjs';
 import { aboutDescription, aboutIntro } from './about-content.mjs';
 
 const featuredProperties = [
   ['mclendon-chisholm', 1, ['Our flagship development at SH 205 and FM 550 is planned around two retail shells and a shared parking court. This image is an illustrative rendering.']],
-  ['mclain', 6, ['McLain Drive is a residential property in Sherman. The brick home, front lawn, and street frontage are part of an established residential block.']],
-  ['mesquite', 2, ['Mesquite Retail sits on Gus Thomasson Road. The property represents the commercial side of our portfolio in eastern Dallas County.', 'The site’s roadside frontage and pedestrian access help shape how customers reach the storefronts.']],
-  ['jefferson', 4, ['Our Jefferson Street property is a duplex in Van Alstyne. The brick homes have separate entries and garages facing a shared drive.', 'It is one of the residential properties that extends our work into smaller North Texas communities.']],
-  ['sheilah', 3, ['Sheilah Drive is a land property in Balch Springs. It sits in an established area near Lake June Road.', 'We look at access and surrounding uses when evaluating what a site can support.']],
-  ['grand-prairie', 5, ['Grand Prairie Retail is a neighborhood commercial property on Dolores Huerta Drive. Several storefronts share one building.', 'The property sits on the western side of our Dallas–Fort Worth portfolio.']],
+  ['mclain', 6, ['Our Sherman property is a 2,000-square-foot single-family home on West McLain Drive. It has been part of the portfolio since 2022.']],
+  ['mesquite', 2, ['Mesquite Retail sits on Gus Thomasson Road. The 5,000-square-foot center houses three tenants.', 'The property has been part of our portfolio since 2025.']],
+  ['jefferson', 4, ['The Jefferson Street properties in Van Alstyne are single-family homes of 2,200 square feet each.', 'The homes have been part of our portfolio since 2024.']],
+  ['leonard', 3, ['Our Leonard holdings include multiple vacant lots of approximately 12,000 square feet each.', 'The City has approved the lots for homebuilding. They have been part of the portfolio since 2022.']],
+  ['grand-prairie', 5, ['Grand Prairie Retail is a 4,000-square-foot retail property on Dolores Huerta Drive with four tenants.', 'The property has been part of our portfolio since 2019.']],
 ];
+
+const slideImages = new Map(featuredProperties.map(([id, slide]) => {
+  const project = projects.find(p => p.id === id);
+  return ['/about-the-investor/slide' + slide + '.webp', project.href ? project.photo.src : detailPhoto(project).src];
+}));
+
+function replaceSlideImages(markup) {
+  for (const [original, actual] of slideImages) {
+    markup = markup.replaceAll(original, actual).replaceAll(encodeURIComponent(original), encodeURIComponent(actual));
+  }
+  return markup;
+}
 
 const otherProperties = projects.filter(({ id }) => !featuredProperties.some(([featuredId]) => featuredId === id));
 const englishAbout = {
@@ -21,7 +33,7 @@ const englishAbout = {
     projects: featuredProperties.map(([id, slide, descriptions]) => ({
       name: projects.find((project) => project.id === id).name,
       location: 'NORTH TEXAS',
-      image: id === 'mclendon-chisholm' ? '/__polani/flagship/arrival.webp' : '/about-the-investor/slide' + slide + '.webp',
+      image: slideImages.get('/about-the-investor/slide' + slide + '.webp'),
       descriptions,
     })),
   },
@@ -35,10 +47,8 @@ const englishAbout = {
 const aboutRecord = () => /"AboutInvestor":(\{[^\r\n]*?\}),"RetailSpaces":/g;
 
 export function replaceAboutFlightCopy(payload) {
-  return payload.replace(aboutRecord(), () => '"AboutInvestor":' + JSON.stringify(englishAbout) + ',"RetailSpaces":')
+  return replaceSlideImages(payload.replace(aboutRecord(), () => '"AboutInvestor":' + JSON.stringify(englishAbout) + ',"RetailSpaces":'))
     .replace(/Learn about Perose Property Group[^"<]+/g, aboutDescription)
-    .replaceAll('/about-the-investor/slide1.webp', '/__polani/flagship/arrival.webp')
-    .replaceAll('%2Fabout-the-investor%2Fslide1.webp', '%2F__polani%2Fflagship%2Farrival.webp')
     .replace(/Disclaimer: Upon completion of the project[^"<]*?Republic of Serbia\./g, 'Project renderings are illustrative. Contact our team for property details.')
     .replaceAll('Perose Property Group', 'Polani Group of Investments');
 }
@@ -68,12 +78,10 @@ export function aboutHtmlRewriter(payload) {
   const pattern = new RegExp([...replacements.keys()].sort((a, b) => b.length - a.length)
     .map((key) => key.replace(/[.*+?^$\x7B\x7D()|[\]\\]/g, '\\$&')).join('|'), 'g');
 
-  return (html) => html
+  return (html) => replaceSlideImages(html
     .replace(/Learn about Perose Property Group[^"<]+/g, aboutDescription)
     .replace(/<main\b[^>]*>[\s\S]*?<\/main>/, (main) => main.replace(pattern, (text) => replacements.get(text))
       .replace(/<img\b(?=[^>]*(?:\/|%2F)about-the-investor(?:\/|%2F)slide\d+\.webp)[^>]*>/gi,
         (image) => image.replace(/\balt="[^"]*"/, 'alt=""')))
-    .replaceAll('/about-the-investor/slide1.webp', '/__polani/flagship/arrival.webp')
-    .replaceAll('%2Fabout-the-investor%2Fslide1.webp', '%2F__polani%2Fflagship%2Farrival.webp')
-    .replace(/Disclaimer: Upon completion of the project[^"<]*?Republic of Serbia\./g, 'Project renderings are illustrative. Contact our team for property details.');
+    .replace(/Disclaimer: Upon completion of the project[^"<]*?Republic of Serbia\./g, 'Project renderings are illustrative. Contact our team for property details.'));
 }

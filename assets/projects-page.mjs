@@ -1,4 +1,5 @@
 import { flagshipCard, projectArrow as arrow } from './flagship.mjs';
+import { projects, portfolioProjects, tara, aerialPath, detailPhoto, detailPath, portfolioDescription } from './polani-map/projects.mjs';
 import { milestones, example, dollars, compactDollars, calculateScenario } from './project-investment.mjs';
 
 export const projectsPath = '/en/residences';
@@ -32,8 +33,8 @@ const phasesMarkup = milestones.map(({ id, label, share }, index) => `
 const calculator = `
   <div class="phase-panel" data-phase-calculator>
     <div class="phase-filter-row">
-      <label>Filter projects by phase<select name="project-phase"><option value="all">All phases</option>${options}<option value="completed">Completed</option></select></label>
-      <span data-output="count" role="status">2 projects</span>
+      <label>Filter projects by phase<select name="project-phase"><option value="all">All phases</option>${options}<option value="completed">Completed</option><option value="holding">Portfolio holdings</option></select></label>
+      <span data-output="count" role="status">${projects.length} projects</span>
     </div>
     <h2 class="heading-2">Phase investment calculator</h2>
     <p class="phase-intro">Illustrative scenario in USD</p>
@@ -58,39 +59,65 @@ const calculator = `
     <a class="tara-detail-request phase-inquiry" href="${contactPath}">Submit an inquiry ${arrow}</a>
   </div>`;
 
+function factsMarkup(rows) {
+  return rows.map(([label, value]) => '<div><dt>' + label + '</dt><dd>' + value + '</dd></div>').join('');
+}
+
+function portfolioCard(project) {
+  const isTara = project === tara;
+  const src = isTara ? '/__polani/tara-farms-site-plan.webp' : aerialPath(project);
+  const alt = isTara ? 'Illustrative overhead site plan of Tara Farms Plaza and its parking court'
+    : 'Aerial site context around ' + (project.id === 'leonard' ? 'North Oak Street in Leonard' : project.address);
+  const facts = isTara ? [['Project status', 'Completed'], ['Floor area', project.area]] :
+    [['Property type', project.type], ['Area', project.area], [project.acquired ? 'Acquired' : 'Since', project.acquired ?? project.since]];
+  if (project.tenants) facts.push(['Tenants', project.tenants]);
+  if (project.approval) facts.push(['Approval', project.approval]);
+  return `<a class="residenceCard polani-plaza-card" href="${detailPath(project)}" data-project-phase="${project.phase ?? 'holding'}">
+    <div class="polani-plaza-card-media"><img${isTara ? '' : ' class="portfolio-aerial"'} src="${src}" alt="${alt}" width="800" height="800" loading="lazy" decoding="async"></div>
+    <h3 class="heading-2">${project.name}</h3><p class="paragraph">${project.address}</p>
+    <dl class="plaza-card-facts">${factsMarkup(facts)}</dl>
+    <span class="polani-plaza-card-more">See more ${arrow}</span></a>`;
+}
+
 export const pickerMarkup = `
   <div class="polani-project-picker-layout">
     ${calculator}
     <div class="polani-project-results">
       ${flagshipCard}
-      <a class="residenceCard polani-plaza-card" href="${taraPath}" data-project-phase="completed">
-        <div class="polani-plaza-card-media"><img src="/__polani/tara-farms-site-plan.webp" alt="Illustrative overhead site plan of Tara Farms Plaza and its parking court" width="800" height="800" loading="lazy" decoding="async"></div>
-        <h3 class="heading-2">Tara Farms Plaza</h3>
-        <p class="paragraph">2513 N Powell Pkwy, Anna, TX 75409</p>
-        <dl class="plaza-card-facts"><div><dt>Project status</dt><dd>Completed</dd></div><div><dt>Property type</dt><dd>Neighborhood retail</dd></div></dl>
-        <span class="polani-plaza-card-more">See more ${arrow}</span>
-      </a>
+      ${[tara, ...portfolioProjects].map(portfolioCard).join('')}
       <p class="phase-empty" data-project-empty hidden>No listed projects are in this phase. Choose All phases to see the projects.</p>
     </div>
   </div>`;
 
-const taraMetrics = [
-  ['Total floor area', 'XX m²'], ['Project status', 'Completed'],
-  ['Completion time', 'XX months'], ['Initial investment', '$XX'],
-  ['Return on investment', 'XX%'],
-];
-
-export const taraMarkup = `
+function portfolioDetail(project) {
+  const isTara = project === tara;
+  const metrics = [
+    [project.id === 'leonard' ? 'Lot area' : 'Floor area', project.area],
+    ['Property type', project.type],
+    [project.acquired ? 'Acquired' : 'Since', project.acquired ?? project.since],
+  ];
+  if (project.tenants) metrics.push(['Tenants', project.tenants]);
+  if (isTara) metrics.push(['Project status', 'Completed']);
+  if (project.approval) metrics.push(['Approval', project.approval]);
+  const photo = isTara ? null : detailPhoto(project);
+  const figure = isTara
+    ? '<picture><source media="(max-width: 54rem)" srcset="' + taraStudioMobileImage + '"><img src="' + taraStudioImage + '" alt="Illustrative aerial model of Tara Farms Plaza, showing its brick storefronts, flat roof, and parking court" width="1536" height="1024" fetchpriority="high" decoding="async"></picture><figcaption>Illustrative aerial projection</figcaption>'
+    : '<img src="' + photo.src + '" alt="' + project.name + ' in ' + project.address.split(', ')[1] + '" fetchpriority="high" decoding="async"><figcaption>' + photo.caption + '</figcaption>';
+  return `
   <div class="tara-detail-layout">
     <a class="tara-detail-back" href="${projectsPath}#Picker" aria-label="Back to projects">${arrow} Back</a>
-    <div class="tara-detail-heading"><span class="kicker tara-detail-label">Project</span><h1 class="heading-1">Tara Farms Plaza</h1></div>
-    <figure class="tara-detail-figure"><picture><source media="(max-width: 54rem)" srcset="${taraStudioMobileImage}"><img src="${taraStudioImage}" alt="Illustrative aerial model of Tara Farms Plaza, showing its brick storefronts, flat roof, and parking court" width="1536" height="1024" fetchpriority="high" decoding="async"></picture><figcaption>Illustrative aerial projection</figcaption></figure>
+    <div class="tara-detail-heading"><span class="kicker tara-detail-label">Project</span><h1 class="heading-1">${project.name}</h1></div>
+    <figure class="tara-detail-figure">${figure}</figure>
     <div class="tara-detail-copy">
-      <dl class="tara-detail-metrics">${taraMetrics.map(([label, value]) => '<div><dt>' + label + '</dt><dd>' + value + '</dd></div>').join('')}</dl>
-      <p class="paragraph tara-detail-description">${taraDescription}</p>
+      <dl class="tara-detail-metrics">${factsMarkup(metrics)}</dl>
+      <p class="paragraph tara-detail-description">${isTara ? taraDescription : portfolioDescription(project)}<br>${project.address}</p>
       <div class="tara-detail-actions"><a class="tara-detail-request" href="${contactPath}">Submit a request ${arrow}</a><button type="button" class="tara-detail-share link">Share</button><span class="project-sr-only" role="status" data-share-status></span></div>
     </div>
   </div>`;
+}
+
+export const taraMarkup = portfolioDetail(tara);
+export const portfolioDetails = new Map(portfolioProjects.map(project => [detailPath(project), portfolioDetail(project)]));
 
 export const heroPicture = (className = '') => `<picture class="${className}"><source media="(max-width: 48rem)" srcset="${projectsHeroMobileImage}"><img src="${projectsHeroImage}" alt="" width="1672" height="941" fetchpriority="high" decoding="async"></picture>`;
 

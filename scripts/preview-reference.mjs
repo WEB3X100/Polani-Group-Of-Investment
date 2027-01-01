@@ -2,22 +2,24 @@ import { randomUUID } from 'node:crypto';
 import { createServer } from 'node:http';
 import { pathToFileURL } from 'node:url';
 import { createReadStream } from 'node:fs';
-import { stat } from 'node:fs/promises';
+import { readFile, stat } from 'node:fs/promises';
 import { Readable } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
 import { renderDevelopmentCards } from '../assets/development-cards.mjs';
-import { pickerMarkup as projectPickerMarkup, taraMarkup as taraDetailMarkup, projectsHeroImage, projectsHeroMobileImage, projectsHeroCopy, taraStudioImage, taraStudioMobileImage } from '../assets/projects-page.mjs';
+import { pickerMarkup as projectPickerMarkup, portfolioDetails, taraMarkup as taraDetailMarkup, projectsHeroImage, projectsHeroMobileImage, projectsHeroCopy, taraStudioImage, taraStudioMobileImage } from '../assets/projects-page.mjs';
+import { portfolioProjects, aerialPath, detailPhoto, detailPath, portfolioDescription } from '../assets/polani-map/projects.mjs';
 import { aboutPath } from '../assets/about-content.mjs';
 import { integrateFlagshipExplorer } from '../assets/flagship-explorer.mjs';
 import { heroDesktop, heroHeading, heroMobile, heroPoster, playHeroFilm, stillPreference } from '../assets/flagship-hero.mjs';
-import { flagshipPath, flagshipInner } from '../assets/flagship.mjs';
+import { flagshipPath, flagshipInner, flagshipProject, flagshipSummary } from '../assets/flagship.mjs';
 import { mapPage, notFoundPage } from '../assets/public-pages.mjs';
-import { publicOrigin, socialImagePath, updateDocumentMetadata, updateFlightMetadata } from '../assets/site-metadata.mjs';
+import { publicOrigin, socialImagePath, updateDocumentMetadata, updateFlightMetadata, portfolioSchema } from '../assets/site-metadata.mjs';
 import { aboutHtmlRewriter, replaceAboutFlightCopy } from '../assets/about-preview.mjs';
 
 import { replaceReleaseMarkup, replaceReleasePayload, updateReleaseCopy } from '../assets/release-copy.mjs';
 
-const publicPages = new Set([flagshipPath,'/en','/en/3d','/en/residences','/en/residences/a-1-01','/en/contact','/en/about-the-investor','/en/faq','/en/privacy-policy']);
+const projectDetails = new Map([[flagshipPath, flagshipInner], ...portfolioDetails]);
+const publicPages = new Set([...projectDetails.keys(),'/en','/en/3d','/en/residences','/en/residences/a-1-01','/en/contact','/en/about-the-investor','/en/faq','/en/privacy-policy']);
 const runtimeAsset = /^\/(?:_next\/static\/|_next\/image$|__preview-environment\/|(?:home|faq|about-the-investor|residences|single-appartment|contact|glb|fonts|icons|images|models|3d)\/)[^?]*$/;
 const rootAsset = /^\/[a-z0-9_-]+\.(?:webp|png|jpg|jpeg|svg|woff2|mp4|glb|hdr)$/i;
 
@@ -42,11 +44,9 @@ const installmentAerialMobile = '/__polani/installment-aerial-1600.webp';
 const installmentAerialDesktop = '/__polani/installment-aerial-2560.webp';
 const installmentAerialAlt = 'Aerial view of a waterfront residential neighborhood';
 const trackRecordMetrics = [
-  ['XX+', 'Years of real estate experience'],
-  ['$XXM', 'Total property portfolio value'],
-  ['XX+', 'Real estate projects'],
-  ['XXK', 'Square feet of real estate'],
-  ['XX%', 'Historical annualized returns'],
+  ['2005', 'Year Farhad started in real estate'],
+  ['Over 10', 'Projects completed'],
+  ['50,000+', 'Square feet delivered'],
 ];
 const trackRecordMarkup = '<div class="installment-trigger trigger">'
   + '<div class="installment-reveal-image"><div class="reveal-image-zoom">'
@@ -134,9 +134,11 @@ export const localFiles = new Map([
   [projectMapUrl + 'map.mjs', ['../assets/polani-map/map.mjs', 'text/javascript; charset=utf-8']],
   [projectMapUrl + 'projects.mjs', ['../assets/polani-map/projects.mjs', 'text/javascript; charset=utf-8']],
   [projectMapUrl + 'grand-prairie-street-view.webp', ['../assets/polani-map/grand-prairie-street-view.webp', 'image/webp']],
-  ...['tara-farms', 'mclain', 'mesquite', 'jefferson', 'sheilah', 'leonard'].map((id) => [
+  ...['tara-farms', 'mclain', 'mesquite', 'jefferson', 'leonard'].map((id) => [
     projectMapUrl + id + '-frontage.webp', ['../assets/polani-map/' + id + '-frontage.webp', 'image/webp'],
   ]),
+  ...[...new Set(portfolioProjects.flatMap(p => [aerialPath(p), detailPhoto(p).src]))].map(url =>
+    [url, ['../assets' + url.slice('/__polani'.length), 'image/webp']]),
   [projectMapUrl + 'maplibre-gl.js', ['../assets/polani-map/vendor/maplibre-gl.js', 'text/javascript; charset=utf-8']],
   [projectMapUrl + 'maplibre-gl.css', ['../assets/polani-map/vendor/maplibre-gl.css', 'text/css; charset=utf-8']],
   ['/home/introduction/image1.webp', ['../assets/polani-scroll/tara-farms-aerial.webp', 'image/webp']],
@@ -280,7 +282,7 @@ function updateTaraDetailInScript(script) {
   if (!script.includes('"SingleResidence.Hero"')) return script;
   return script.replace(/function\(\{residence:\w+,slug:(\w+)\}\)\{(?=let \w+=\(0,\w+\.f\)\("SingleResidence\.Hero"\))/,
     (opening, slug) => opening + 'if(' + slug + '==="a-1-01")return(0,a.jsx)("section",{id:"Hero",className:"tara-detail",dangerouslySetInnerHTML:{__html:'
-      + 'location.pathname.replace(/\\/$/,' + JSON.stringify('') + ')===' + JSON.stringify(flagshipPath) + '?' + JSON.stringify(flagshipInner) + ':' + JSON.stringify(taraDetailMarkup) + '}});');
+      + '(' + JSON.stringify(Object.fromEntries(projectDetails)) + ')[location.pathname.replace(/\\/$/,"")]??' + JSON.stringify(taraDetailMarkup) + '}});');
 }
 
 function updateProjectPickerInScript(script) {
@@ -361,6 +363,8 @@ function updateSharedFooter(html) {
 function updateSharedFooterInScript(script) {
   if (!script.includes('/home/footer/front.webp')) return script;
   return script
+    // A cached document can span New Year's Day. Hydrate with its printed year.
+    .replace('["©",new Date().getFullYear()', '["©",(document.querySelector(".polani-footer-signoff .small")?.textContent?.match(/©\\s*(\\d{4})/)?.[1]??new Date().getFullYear())')
     .replace('className:"to-vanilla relative bg-linear-to-t from-[#8AB6D2]"', 'className:"polani-footer relative"')
     .replace(',e.to(".front",{y:"10rem",scrollTrigger:{trigger:".scroller",start:"top bottom",end:"bottom bottom",scrub:!0}})', '')
     .replace('(0,t.jsx)("div",{className:"scroller pointer-events-none absolute h-full w-full"}),', '')
@@ -407,6 +411,10 @@ function updateDevelopmentsSectionInScript(script) {
     '(0,r.jsx)(s.f,{as:"p",type:"paragraph",className:' + JSON.stringify(developmentsCopyClass) + ',children:' + JSON.stringify(developmentsCopy) + '})]})]})})}',
   ].join('');
   return script.replace(/function e_\(\)\{let e=\(0,c\.f\)\("Home\.Residence"\)[\s\S]*?(?=let eF=)/, () => replacement);
+}
+
+export function renderHomePortfolio(html) {
+  return updateInstallmentSection(updateDevelopmentsSection(html));
 }
 
 function updateLocationSection(html) {
@@ -499,15 +507,18 @@ function replacePrivacyPolicyCopy(text) {
 
 function replaceRouteCopy(text, pathname) {
   if (privacyPolicyRoute.test(pathname)) return replacePrivacyPolicyCopy(text);
-  if (pathname !== flagshipPath && !taraDetailRoute.test(pathname)) return text;
+  if (!projectDetails.has(pathname) && !taraDetailRoute.test(pathname)) return text;
+  const project = pathname === flagshipPath ? flagshipProject : portfolioProjects.find(p => detailPath(p) === pathname);
+  const description = project === flagshipProject ? flagshipSummary : project ? portfolioDescription(project) : taraProjectMetaDescription;
+  const image = project === flagshipProject ? '/__polani/flagship/share.jpg' : project ? detailPhoto(project).src : taraStudioImage;
   return text
     .replace(/"residence":\{[^\r\n]*?\},"slug":"a-1-01"\}\](?:,\["\$","\$L[0-9a-f]+",null,\{\}\]){3}/,
       '"slug":"a-1-01"}]')
-    .replace(/(?:Apartment|Stan) A 1\.01 (?:at|u) [^"<]+/gi, taraProjectMetaDescription)
-    .replace(/(?:Apartment|Stan) A 1\.01/g, 'Tara Farms Plaza')
-    .replace(/Disclaimer: Upon completion of the project[^"<]*?Republic of Serbia\./g, 'The aerial rendering is illustrative. Project figures are pending confirmation.')
+    .replace(/(?:Apartment|Stan) A 1\.01 (?:at|u) [^"<]+/gi, description)
+    .replace(/(?:Apartment|Stan) A 1\.01/g, project?.name ?? 'Tara Farms Plaza')
+    .replace(/Disclaimer: Upon completion of the project[^"<]*?Republic of Serbia\./g, 'Contact Polani Group of Investments for current project information.')
     .replaceAll('/residences/[slug]', '/residences/a-1-01')
-    .replace(/(?:https:\/\/belgradearbor\.rs)?\/(?:opengraph|twitter)-image\.jpg/g, taraStudioImage);
+    .replace(/(?:https:\/\/belgradearbor\.rs)?\/(?:opengraph|twitter)-image\.jpg/g, image);
 }
 
 function stripReferenceTracking(payload) {
@@ -532,6 +543,9 @@ function replaceFlightCopy(payload, pathname) {
   const adjacentRecord = /()([0-9a-f]+):T([0-9a-f]+),/y;
   const output = [];
   const rewrite = (text) => {
+    // Next embeds smaller graphs inline and puts larger ones in length-prefixed text records.
+    text = text.replace(/("type":"application\/ld\+json","dangerouslySetInnerHTML":\{"__html":)("(?:[^"\\]|\\.)*")/g,
+      (_, prefix, raw) => prefix + JSON.stringify(portfolioSchema(JSON.parse(raw), pathname)));
     text = stripReferenceTracking(text).replaceAll(reference.origin + '/', '/');
     if (pathname.replace(/\/$/, '') === aboutPath) text = replaceAboutFlightCopy(text);
     const updated = renameProjectsMessages(updateRootsMessages(replaceSiteCopy(removeSerbianMetadata(rebrandRouteMetadata(text)))));
@@ -548,7 +562,7 @@ function replaceFlightCopy(payload, pathname) {
     if (end > bytes.length) break;
     output.push(rewrite(bytes.toString('utf8', offset, record.index)));
     const rawValue = bytes.toString('utf8', start, end);
-    const value = /Official Gazette of the RS|Sl(?:užbeni|uzbeni) glasnik RS/i.test(rawValue) ? '' : rewrite(rawValue);
+    const value = /Official Gazette of the RS|Sl(?:užbeni|uzbeni) glasnik RS/i.test(rawValue) ? '' : rewrite(portfolioSchema(rawValue, pathname));
     output.push(record[1] + record[2] + ':T' + Buffer.byteLength(value).toString(16) + ',' + value);
     offset = end;
   }
@@ -570,12 +584,16 @@ function replaceHtmlCopy(html, pathname, rewriteMarkup) {
   const markup = rewriteMarkup(html.replace(inlineFlight, () => placeholder));
   const branded = replaceRouteCopy(replaceSiteCopy(aboutCopy(replaceReleaseMarkup(markup, payload, pathname))), pathname);
   let emitted = false;
-  return updateDocumentMetadata(branded, pathname).replaceAll(placeholder, () => {
+  const withSchema = branded.replace(/(<script\b[^>]*type="application\/ld\+json"[^>]*>)([\s\S]*?)(<\/script>)/g,
+    (_, opening, json, closing) => opening + portfolioSchema(json, pathname) + closing);
+  return updateDocumentMetadata(withSchema, pathname).replaceAll(placeholder, () => {
     const value = emitted ? '' : flight;
     emitted = true;
     return 'self.__next_f.push([1,' + JSON.stringify(value).replaceAll('<', '\\u003c') + '])';
   });
 }
+
+let homepageMarkup;
 
 export async function servePreview(req, res, { publicSite = false } = {}) {
   if (!publicSite) res.setHeader('X-Robots-Tag', 'noindex, nofollow');
@@ -597,7 +615,8 @@ export async function servePreview(req, res, { publicSite = false } = {}) {
     res.setHeader('Content-Type', 'text/html; charset=utf-8');
     res.setHeader('Content-Security-Policy', "form-action 'none'; connect-src 'self' blob: https://www.gstatic.com/draco/ https://raw.githack.com/pmndrs/drei-assets/; base-uri 'self'");
     if (req.method === 'HEAD') return res.end();
-    return pipeline(createReadStream(new URL('../assets/homepage.html', import.meta.url)), res);
+    homepageMarkup ??= renderHomePortfolio(await readFile(new URL('../assets/homepage.html', import.meta.url), 'utf8'));
+    return res.end(homepageMarkup);
   }
   if (path === '/opengraph-image.jpg' || path === '/twitter-image.jpg') return redirect(socialImagePath, 307);
   if (path === '/home/hero.mp4' || /^\/__polani\/hero\/tara-farms-desktop(?:-v2)?\.mp4$/.test(path)) return redirect(heroDesktop, 307);
@@ -632,7 +651,10 @@ export async function servePreview(req, res, { publicSite = false } = {}) {
   if (publicSite && !publicPages.has(path) && !runtimeAsset.test(path) && !rootAsset.test(path)
     && !localFiles.has(path)) return res.writeHead(404, { 'Content-Type': 'text/html; charset=utf-8' })
       .end(req.method === 'HEAD' ? '' : notFoundPage);
-  if (path === '/_next/image' && localURL.searchParams.get('url') === '/__polani/flagship/arrival.webp') return res.writeHead(307, { Location: '/__polani/flagship/arrival.webp' }).end();
+  if (path === '/_next/image') {
+    const image = localURL.searchParams.get('url');
+    if (image?.startsWith('/__polani/') && localFiles.has(image)) return res.writeHead(307, { Location: image }).end();
+  }
   if (publicSite && path === '/_next/image') {
     const image = localURL.searchParams.get('url');
     if (!image || !/^\/(?!\/)/.test(image) || image.includes('\\') || !/\.(?:webp|png|jpe?g|svg|avif)$/i.test(image)) {
@@ -677,7 +699,7 @@ export async function servePreview(req, res, { publicSite = false } = {}) {
     return;
   }
   const upstreamURL = new URL(isEnvironment ? 'https://raw.githubusercontent.com' : reference);
-  upstreamURL.pathname = isEnvironment ? environmentPath + environmentAsset : path === flagshipPath ? "/en/residences/a-1-01" : localURL.pathname;
+  upstreamURL.pathname = isEnvironment ? environmentPath + environmentAsset : projectDetails.has(path) ? "/en/residences/a-1-01" : localURL.pathname;
   upstreamURL.search = localURL.search;
   const headers = new Headers();
   for (const key of browserHeaders) {
@@ -739,7 +761,8 @@ export async function servePreview(req, res, { publicSite = false } = {}) {
         const updated = updateLocationSection(removeResidenceOptions(pairMobileScrollImages(themedHtml)));
         const sections = updateDevelopmentsSection(removeRetiredHomeSections(updateProjectMap(updated)));
         const home = updateInstallmentSection(updateRootsSection(orderClosingHomeSections(sections)));
-        const page = path === flagshipPath ? replaceTaraDetail(home, flagshipInner).replace('</head>', '<script type="module" src="/__polani/flagship/model-viewer.min.js"></script></head>') : taraDetailRoute.test(localURL.pathname) ? replaceTaraDetail(home) : home;
+        let page = projectDetails.has(path) || taraDetailRoute.test(path) ? replaceTaraDetail(home, projectDetails.get(path)) : home;
+        if (path === flagshipPath) page = page.replace('</head>', '<script type="module" src="/__polani/flagship/model-viewer.min.js"></script></head>');
         const branded = renameProjectsMarkup(updateSharedFooter(replaceProjectPicker(page)))
           .replace(/<a class="(relative z-10|flex-1 max-md:hidden)" href="\/en">/g,
             '<a class="$1" href="/en" aria-label="Polani Group of Investments home">');

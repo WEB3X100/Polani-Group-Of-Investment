@@ -1,5 +1,5 @@
 import { flagshipDetail, flagshipPath } from './flagship.mjs';
-import { contactPath, pickerMarkup, projectEmail, projectsHeroMarkup, projectsPath, taraMarkup, taraPath } from './projects-page.mjs';
+import { contactPath, pickerMarkup, portfolioDetails, projectEmail, projectsHeroMarkup, projectsPath, taraMarkup, taraPath } from './projects-page.mjs';
 import { pageMetadataMarkup } from './site-metadata.mjs';
 
 export { publicOrigin } from './site-metadata.mjs';
@@ -127,5 +127,7 @@ export const notFoundPage = page({
 
 export const pages = new Map([
   [projectsPath, projectsPage], [taraPath, taraPage],
+  [flagshipPath, flagshipPage],
+  ...[...portfolioDetails].map(([path, detail]) => [path, page({ path, main: '<main id="page-content"><section class="tara-detail">' + detail + '</section></main>' })]),
   ['/en/3d', mapPage], ['/en/privacy-policy', privacyPage], ['/404', notFoundPage],
 ]);

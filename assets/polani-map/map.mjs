@@ -1,4 +1,4 @@
-import { projects } from './projects.mjs';
+import { projects, detailPath, detailPhoto, projectFacts } from './projects.mjs';
 
 const list = document.querySelector('.project-list');
 const summary = document.querySelector('.selected-address');
@@ -34,7 +34,8 @@ function updateSelection() {
   overview.setAttribute('aria-pressed', String(!selected));
   for (const [id, button] of [...buttons, ...pins]) button.setAttribute('aria-pressed', String(id === selected?.id));
   summary.textContent = selected?.address ?? plotted.length + ' mapped properties across North Texas';
-  const description = selected?.note ?? (!selected && plotted.length < projects.length ? 'Select a property to see its location.' : '');
+  const description = selected ? [projectFacts(selected).join(' · '), selected.note].filter(Boolean).join('. ')
+    : plotted.length < projects.length ? 'Select a property to see its location.' : '';
   note.textContent = description || '';
   note.hidden = !description;
   satellite.hidden = !selected?.point;
@@ -42,15 +43,18 @@ function updateSelection() {
   else satellite.removeAttribute('href');
 
   const detail = document.querySelector('.property-detail');
-  detail.hidden = !selected?.href;
-  if (selected?.href) detail.href = selected.href;
+  detail.hidden = !selected;
+  if (selected) {
+    detail.href = detailPath(selected);
+    detail.textContent = selected.href ? 'View flagship project →' : 'View project →';
+  }
   else detail.removeAttribute('href');
-  const photo = selected?.photo;
+  const photo = selected && (selected.photo ?? detailPhoto(selected));
   photoCard.hidden = !photo;
   if (photo) {
-    photoImage.alt = photo.alt;
+    photoImage.alt = photo.alt ?? selected.name;
     photoImage.src = photo.src;
-    photoCaption.textContent = photo.retouched ? selected.name + ' · Retouched Street View' : selected.href ? selected.name + ' · Illustrative rendering' : selected.name;
+    photoCaption.textContent = photo.caption ?? (photo.retouched ? selected.name + ' · Retouched Street View' : selected.href ? selected.name + ' · Illustrative rendering' : selected.name);
   } else {
     photoImage.removeAttribute('src');
     photoImage.alt = '';
