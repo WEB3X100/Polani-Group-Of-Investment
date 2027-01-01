@@ -10,11 +10,32 @@ function flagshipComponents(React, useGLTF, useFrame, useThree, detailPath) {
     componentDidCatch() { window.location.replace('/en/3d?view=plan'); }
     render() { return this.state.failed ? null : this.props.children; }
   }
+  function ExplorerButton({ onClick, buttonRef, children, ...props }) {
+    const start = React.useRef(null), lastTap = React.useRef(-Infinity);
+    function touchEnd(event) {
+      const down = start.current, up = event.changedTouches[0];
+      start.current = null;
+      if (!down || !up || event.touches.length || down.id !== up.identifier ||
+          Math.hypot(up.clientX - down.x, up.clientY - down.y) > 8) return;
+      // Chrome can omit the compatibility click on the first tap after a canvas swipe.
+      if (event.cancelable) event.preventDefault();
+      lastTap.current = performance.now();
+      onClick();
+    }
+    return h('button', { ...props, ref: buttonRef, type: 'button', onTouchStart: event => {
+      const point = event.touches[0];
+      start.current = event.touches.length === 1 ? { id: point.identifier, x: point.clientX, y: point.clientY } : null;
+    }, onTouchCancel: () => { start.current = null; }, onTouchEnd: touchEnd, onClick: event => {
+      const pointer = event.nativeEvent.pointerType;
+      if (event.detail && pointer !== 'mouse' && pointer !== 'pen' && performance.now() - lastTap.current < 750) return;
+      onClick();
+    } }, children);
+  }
   function MobileAngles({ index, select, count }) {
     return h('nav', { className: 'flagship-camera-stepper', 'aria-label': 'Camera views' },
-      h('button', { type: 'button', 'aria-label': 'Previous view angle', onClick: () => select((index + count - 1) % count) }, '‹'),
+      h(ExplorerButton, { 'aria-label': 'Previous view angle', onClick: () => select((index + count - 1) % count) }, '‹'),
       h('span', { 'aria-live': 'polite', 'aria-atomic': true }, 'View ' + (index + 1) + ' / ' + count),
-      h('button', { type: 'button', 'aria-label': 'Next view angle', onClick: () => select((index + 1) % count) }, '›'));
+      h(ExplorerButton, { 'aria-label': 'Next view angle', onClick: () => select((index + 1) % count) }, '›'));
   }
   const shells = [{ id: 'Building_1', name: 'Building 1', area: '11,000 SF' },
     { id: 'Building_2', name: 'Building 2', area: '2,500 SF' }];
@@ -50,7 +71,7 @@ function flagshipComponents(React, useGLTF, useFrame, useThree, detailPath) {
     },[selected,setSelected]);
     if(covered) return null;
     return h('aside',{className:'flagship-nearby',ref:container,'aria-label':'Around McLendon-Chisholm'},
-      h('button',{type:'button',className:'flagship-nearby-toggle menu',ref:toggle,
+      h(ExplorerButton,{className:'flagship-nearby-toggle menu',buttonRef:toggle,
         'aria-controls':'flagship-nearby-list','aria-expanded':!!selected,
         onClick:()=>setSelected(selected?null:'all')},
         h('span',{'aria-hidden':true,className:'flagship-map-dot'}),'Nearby places'),
