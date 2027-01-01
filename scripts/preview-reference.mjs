@@ -609,7 +609,17 @@ function replaceHtmlCopy(html, pathname, rewriteMarkup) {
   });
 }
 
+// Shared by server markup and the Next Image loader during client navigation.
+function contactPhoto({ width }) {
+  const size = [480, 768, 1080].find(candidate => candidate >= width);
+  return size ? '/__polani/contact-' + size + '.webp' : '/contact/contact.webp';
+}
+
 function optimizePageImages(html, pathname) {
+  if (pathname.replace(/\/$/, '') === '/en/contact') {
+    return html.replace(/\/_next\/image\?url=%2Fcontact%2Fcontact\.webp&(?:amp;)?w=(\d+)(?:&(?:amp;)?(?:q|dpl)=[\w.-]+)*/gi,
+      (_, width) => contactPhoto({ width: Number(width) }));
+  }
   if (projectDetails.has(pathname) || taraDetailRoute.test(pathname)) {
     // The new project detail has its own high-priority image/model. The inherited
     // apartment preload would download a second image that never reaches the page.
@@ -708,8 +718,7 @@ export async function servePreview(req, res, { publicSite = false } = {}) {
   if (path === '/_next/image' && localURL.searchParams.get('url') === '/contact/contact.webp') {
     const width = Number(localURL.searchParams.get('w'));
     if (Number.isInteger(width) && width > 0) {
-      const variant = [480, 768, 1080].find(size => size >= width);
-      assetPath = variant ? '/__polani/contact-' + variant + '.webp' : '/contact/contact.webp';
+      assetPath = contactPhoto({ width });
       res.setHeader('Vercel-CDN-Cache-Control', 'public, s-maxage=86400');
     }
   }
@@ -849,7 +858,8 @@ export async function servePreview(req, res, { publicSite = false } = {}) {
         ? hero.replaceAll('src:e.image,alt:e.name,fill:!0', 'src:e.image,alt:"",fill:!0,unoptimized:e.image.startsWith("/__polani/")')
         : hero;
       const faq = about.replace(/(src:"\/faq\/faqhero(?:mobile\.webp|\.jpg)",alt:[^{}]+?,loading:)"eager"/g, '$1"lazy"');
-      const namedLinks = faq.replace(/(href:"\/",onClick:e=>[bL]\(e,"\/"\),className:"(?:relative z-10|flex-1 max-md:hidden)")/g,
+      const contact = faq.replace('src:"/contact/contact.webp",alt:', 'src:"/contact/contact.webp",loader:' + contactPhoto.toString() + ',alt:');
+      const namedLinks = contact.replace(/(href:"\/",onClick:e=>[bL]\(e,"\/"\),className:"(?:relative z-10|flex-1 max-md:hidden)")/g,
         '$1,"aria-label":"Polani Group of Investments home"');
       res.end(updateReleaseCopy(replaceContactNumber(updateSharedFooterInScript(updateProjectPickerInScript(updateTaraDetailInScript(namedLinks)))).replaceAll(`https://raw.githack.com${environmentPath}`, environmentPrefix)
         .replace('{label:"ENG",value:"en"},{label:"SRB",value:"sr"}', '{label:"ENG",value:"en"}')
