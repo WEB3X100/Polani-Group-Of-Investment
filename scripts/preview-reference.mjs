@@ -814,7 +814,7 @@ export async function servePreview(req, res, { publicSite = false } = {}) {
             heroVideoMarkup + (path === '/en' ? heroVideoBootstrap : ''));
         const routed = path === explorerPath
           ? html.replace('<head>', '<head><link rel="preload" as="fetch" crossorigin="anonymous" href="/__polani/flagship/center.glb">'
-            + '<link rel="preload" as="fetch" crossorigin="anonymous" media="(pointer: fine) and (width > 700px)" href="' + explorerLighting + '"><script src="' + explorerRoutingScript + '"></script>')
+            + '<link rel="preload" as="fetch" crossorigin="anonymous" fetchpriority="low" media="(pointer: fine) and (width > 700px)" href="' + explorerLighting + '"><script src="' + explorerRoutingScript + '"></script>')
           : html.replace('</head>', '<script src="' + explorerRoutingScript + '" defer></script></head>');
         const themedHtml = removeSerbianMetadata(rebrandRouteMetadata(routed)).replaceAll(`${reference.origin}/`, '/')
           .replace(`class="${originalHeroClass}">Belgrade Arbor</h1>`, `class="${originalHeroClass}">${heroHeading}</h1>`)
