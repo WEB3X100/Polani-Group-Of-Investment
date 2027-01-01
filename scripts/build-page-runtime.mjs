@@ -43,7 +43,7 @@ export async function buildPageRuntime(output, home) {
         if (url.origin===origin && allowed.test(url.pathname) && /\.(?:woff2?|otf|ttf)$/.test(url.pathname)) fonts.add(url.pathname);
       }
     }
-    const target=join(fileURLToPath(output),path.slice(1));
+    const target=join(fileURLToPath(output),'__polani/page-runtime',path.slice('/_next/static/immutable/'.length));
     await mkdir(dirname(target),{recursive:true});
     await writeFile(target,data);
     built.add(path);
