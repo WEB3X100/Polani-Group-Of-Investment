@@ -46,12 +46,11 @@ export function prepareHomeLoading(html) {
     .replace(/(<image\b[^>]*?) href="(\/home\/introduction\/image\d\.webp)"/g, '$1 data-intro-src="$2"')
     .replace('<img src="/home/introduction/leafs.webp"', '<img data-intro-src="/home/introduction/leafs.webp"')
     .replace(/(script\.previousElementSibling\.src=matchMedia\([^<]*?);script\.remove\(\)/,
-      (_, source) => source + ';(' + startMobileIntro.toString() + ')(script.previousElementSibling,'
+      (_, source) => source + ';(' + startHeroIntro.toString() + ')(script.previousElementSibling,'
         + playHeroFilm.toString() + ');script.remove()');
 }
-// Run from the server-rendered hero so a phone can play while React downloads.
-function startMobileIntro(video, play) {
-  if (!matchMedia('(pointer: coarse)').matches) return;
+// Start in the server-rendered hero on every viewport, independently of hydration.
+function startHeroIntro(video, play) {
   const section = video.parentElement;
   section.dataset.mobileIntro = 'loading';
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;

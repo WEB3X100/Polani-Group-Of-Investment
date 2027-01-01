@@ -101,10 +101,18 @@ function initializeCalculator(panel) {
 }
 
 if (typeof document !== 'undefined') {
-  const mount = () => document.querySelectorAll('[data-phase-calculator]').forEach(initializeCalculator);
-  mount();
+  const selector = '[data-phase-calculator]';
+  document.querySelectorAll(selector).forEach(initializeCalculator);
   if (!document.querySelector('.public-site')) {
-    new MutationObserver(mount).observe(document.body, { childList: true, subtree: true });
+    // Next can insert a picker on a client navigation. Ignore routine text updates
+    // from animations and the calculator's own output.
+    new MutationObserver(records => {
+      for (const record of records) for (const node of record.addedNodes) {
+        if (node.nodeType !== 1) continue;
+        if (node.matches(selector)) initializeCalculator(node);
+        else if (node.childElementCount) node.querySelectorAll(selector).forEach(initializeCalculator);
+      }
+    }).observe(document.body, { childList: true, subtree: true });
   }
   document.addEventListener('click', async (event) => {
     const share = event.target.closest('.tara-detail-share');

@@ -58,7 +58,7 @@ const header = `
       <a href="/">Home</a><a href="/en/about-the-investor">About Us</a><a href="${projectsPath}">Projects</a><a href="/en/3d">3D Experience</a><a href="/en/faq">FAQ</a><a href="/en/privacy-policy">Privacy policy</a>
     </nav>
   </details>
-  <a class="public-home" href="/" aria-label="Polani Group of Investments home"><img src="/__polani/plaza.png" alt="" width="85" height="35"></a>
+  <a class="public-home" href="/" aria-label="Polani Group of Investments home"><img src="/__polani/plaza.webp" alt="" width="85" height="35"></a>
   <a class="public-inquire" href="/en/contact">Inquire</a>
 </header>`;
 

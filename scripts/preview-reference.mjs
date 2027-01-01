@@ -12,6 +12,7 @@ import { aboutPath } from '../assets/about-content.mjs';
 import { integrateFlagshipExplorer } from '../assets/flagship-explorer.mjs';
 import { heroDesktop, heroHeading, heroMobile, heroPoster, playHeroFilm, stillPreference } from '../assets/flagship-hero.mjs';
 import { deferIntroRuntime, prepareHomeLoading } from '../assets/mobile-loading.mjs';
+import { appStyles, standaloneStyles, stylesheets, bundleHead } from './site-styles.mjs';
 import { flagshipPath, flagshipInner, flagshipProject, flagshipSummary } from '../assets/flagship.mjs';
 import { mapPage, explorerPlanPage, notFoundPage } from '../assets/public-pages.mjs';
 import { publicOrigin, socialImagePath, updateDocumentMetadata, updateFlightMetadata, portfolioSchema } from '../assets/site-metadata.mjs';
@@ -27,6 +28,7 @@ const rootAsset = /^\/[a-z0-9_-]+\.(?:webp|png|jpg|jpeg|svg|woff2|mp4|glb|hdr)$/
 const reference = new URL('https://belgradearbor.rs');
 const port = Number(process.env.POLANI_PREVIEW_PORT || 4173);
 const environmentPrefix = '/__preview-environment/';
+export const explorerLighting = environmentPrefix + 'kiara_1_dawn_1k.hdr';
 const environmentPath = '/pmndrs/drei-assets/456060a26bbeb8fdf79326f224b6d99b8bcce736/hdri/';
 const heroVideoMarkup = '<video muted="" playsInline="" preload="auto" poster="' + heroPoster + '" class="block h-full w-full object-cover"></video>';
 // Discover the selected file during HTML parsing. Hydration keeps the same source.
@@ -98,7 +100,18 @@ const scrollCopy = [
   ['A New Chapter in Prestigious Living', 'Building Value. Shaping Communities.'],
   ['A clear architectural vision, a carefully selected location, and thoughtfully curated amenities make Belgrade Arbor a residential destination where quality, comfort, and long-term value naturally converge.', 'From neighbourhood shopping centres to ground-up commercial developments, our portfolio reflects a considered approach to location, opportunity and long-term value.'],
 ];
+export const pagePhotos = new Map([
+  ['/faq/faqhero.jpg', ['../assets/page-heroes/faq.jpg', 'image/jpeg']],
+  ['/faq/faqheromobile.webp', ['../assets/page-heroes/faq-mobile.webp', 'image/webp']],
+  ['/privacy.webp', ['../assets/page-heroes/privacy.webp', 'image/webp']],
+  ['/residences/hero-bg.webp', ['../assets/page-heroes/projects.webp', 'image/webp']],
+  ['/about-the-investor/about-hero.webp', ['../assets/page-heroes/about.webp', 'image/webp']],
+  ['/contact/contact.webp', ['../assets/page-heroes/contact.webp', 'image/webp']],
+]);
 export const localFiles = new Map([
+  ...pagePhotos,
+  [explorerLighting, ['../assets/flagship/kiara_1_dawn_1k.hdr', 'application/octet-stream']],
+  ...[480, 768, 1080].map(width => ['/__polani/contact-' + width + '.webp', ['../assets/page-heroes/contact-' + width + '.webp', 'image/webp']]),
   [socialImagePath, ['../assets/polani-group-share-v1.jpg', 'image/jpeg']],
   [explorerRoutingScript, ['../assets/explorer-routing.js', 'text/javascript; charset=utf-8']],
   ['/__polani/preview-inquiry.js', ['../assets/preview-inquiry.js', 'text/javascript; charset=utf-8']],
@@ -415,7 +428,7 @@ function updateDevelopmentsSectionInScript(script) {
 }
 
 export function renderHomePortfolio(html) {
-  return prepareHomeLoading(updateInstallmentSection(updateDevelopmentsSection(html)));
+  return bundleHead(prepareHomeLoading(updateInstallmentSection(updateDevelopmentsSection(html))), appStyles);
 }
 
 function updateLocationSection(html) {
@@ -588,11 +601,36 @@ function replaceHtmlCopy(html, pathname, rewriteMarkup) {
   let emitted = false;
   const withSchema = branded.replace(/(<script\b[^>]*type="application\/ld\+json"[^>]*>)([\s\S]*?)(<\/script>)/g,
     (_, opening, json, closing) => opening + portfolioSchema(json, pathname) + closing);
-  return updateDocumentMetadata(withSchema, pathname).replaceAll(placeholder, () => {
+  const optimized = optimizePageImages(withSchema, pathname);
+  return updateDocumentMetadata(optimized, pathname).replaceAll(placeholder, () => {
     const value = emitted ? '' : flight;
     emitted = true;
     return 'self.__next_f.push([1,' + JSON.stringify(value).replaceAll('<', '\\u003c') + '])';
   });
+}
+
+function optimizePageImages(html, pathname) {
+  if (projectDetails.has(pathname) || taraDetailRoute.test(pathname)) {
+    // The new project detail has its own high-priority image/model. The inherited
+    // apartment preload would download a second image that never reaches the page.
+    return html.replace(/<link\b(?=[^>]*rel="preload")(?=[^>]*single-appartment%2Fhero%2F)[^>]*>/gi, '');
+  }
+  if (pathname === '/en/faq') {
+    return html
+      .replace('as="image" href="/faq/faqhero.jpg"', 'as="image" media="(min-width: 48rem)" href="/faq/faqhero.jpg"')
+      .replace('as="image" href="/faq/faqheromobile.webp"', 'as="image" media="(width < 48rem)" href="/faq/faqheromobile.webp"')
+      .replace(/<img\b[^>]*src="\/faq\/faqhero[^"]*"[^>]*>/g, tag => tag.replace('loading="eager"', 'loading="lazy"'));
+  }
+  if (pathname === aboutPath) {
+    // Next's URL for a Polani slide redirects every candidate to the same file.
+    return html.replace(/<img\b[^>]*>/g, tag => {
+      const source = tag.match(/ src="\/_next\/image\?url=(%2F__polani%2F[^&"]+)/i);
+      if (!source) return tag;
+      return tag.replace(/ (?:srcset|sizes)="[^"]*"/gi, '')
+        .replace(/ src="[^"]*"/, ' src="' + decodeURIComponent(source[1]) + '"');
+    });
+  }
+  return html;
 }
 
 let homepageMarkup;
@@ -610,6 +648,9 @@ export async function servePreview(req, res, { publicSite = false } = {}) {
   if (publicSite) localURL.searchParams.delete('dpl');
   const redirect = (path, status = 308) => res.writeHead(status, { Location: path + localURL.search }).end();
   const path = localURL.pathname;
+  if (stylesheets.has(path)) return res.writeHead(200, {
+    'Content-Type': 'text/css; charset=utf-8', 'Cache-Control': 'public, max-age=31536000, immutable',
+  }).end(req.method === 'HEAD' ? '' : stylesheets.get(path));
   if (path === '/') return redirect('/en', 302);
   // Serve the approved homepage with its matching immutable animation bundles.
   // A document response also makes Next reload across upstream build versions.
@@ -637,13 +678,11 @@ export async function servePreview(req, res, { publicSite = false } = {}) {
   if (path === '/en/projects' || path === '/projects') return redirect('/en/residences');
   if (path === '/about' || path === '/en/about' || path === '/en/about-us') return redirect('/en/about-the-investor');
   if (path === explorerPath) {
-    res.setHeader('Cache-Control', 'private, no-store');
-    res.setHeader('Vary', 'User-Agent, Sec-CH-UA-Mobile');
     const view = localURL.searchParams.get('view');
     if (view === 'map' || view === 'plan') {
       // Next's Link navigation falls back to the document on a non-Flight response.
       return res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' })
-        .end(req.method === 'HEAD' ? '' : view === 'map' ? mapPage : explorerPlanPage);
+        .end(req.method === 'HEAD' ? '' : bundleHead(view === 'map' ? mapPage : explorerPlanPage, standaloneStyles));
     }
   }
   if (path === '/sitemap.xml') {
@@ -665,7 +704,16 @@ export async function servePreview(req, res, { publicSite = false } = {}) {
     }
   }
 
-  const localFile = localFiles.get(localURL.pathname);
+  let assetPath = path;
+  if (path === '/_next/image' && localURL.searchParams.get('url') === '/contact/contact.webp') {
+    const width = Number(localURL.searchParams.get('w'));
+    if (Number.isInteger(width) && width > 0) {
+      const variant = [480, 768, 1080].find(size => size >= width);
+      assetPath = variant ? '/__polani/contact-' + variant + '.webp' : '/contact/contact.webp';
+      res.setHeader('Vercel-CDN-Cache-Control', 'public, s-maxage=86400');
+    }
+  }
+  const localFile = localFiles.get(assetPath);
   if (localFile) {
     const [path, type] = localFile;
     const file = new URL(path, import.meta.url);
@@ -728,10 +776,15 @@ export async function servePreview(req, res, { publicSite = false } = {}) {
     for (const key of ['content-type', 'content-range', 'accept-ranges', 'vary']) {
       if (!response.headers.has(key)) continue;
       const value = response.headers.get(key);
-      res.setHeader(key, key === 'vary' && path === explorerPath ? 'User-Agent, Sec-CH-UA-Mobile, ' + value : value);
+      res.setHeader(key, value);
     }
     res.statusCode = response.status;
     const type = response.headers.get('content-type') ?? '';
+    if (publicSite && response.status === 200 && !headers.has('range')
+        && !response.headers.has('set-cookie') && (type.startsWith('image/') || isEnvironment)) {
+      res.setHeader('Vercel-CDN-Cache-Control', 'public, s-maxage=86400');
+      res.setHeader('Cache-Control', 'public, max-age=3600');
+    }
     if (publicSite && response.status === 200 && !localURL.search && !headers.has('range')
       && path.startsWith('/_next/static/immutable/')) {
       if (type.includes('javascript')) {
@@ -744,6 +797,13 @@ export async function servePreview(req, res, { publicSite = false } = {}) {
     if (!response.body) return res.end();
     if (type.includes('text/html') && !publicPages.has(path) && publicSite) return res.writeHead(404).end();
     if (type.includes('text/html')) {
+      // All portfolio documents are public. Preserve the origin's router Vary values
+      // so an HTML navigation and a Flight request cannot share a cache entry.
+      if (publicSite && response.status === 200 && !localURL.search && !req.headers.rsc
+          && !response.headers.has('set-cookie') && !req.headers.authorization && req.method === 'GET') {
+        res.setHeader('Vary', [...new Set(['rsc', 'next-url', ...(response.headers.get('vary') || '').toLowerCase().split(',').map(v => v.trim()).filter(Boolean)])].join(', '));
+        res.setHeader('Vercel-CDN-Cache-Control', 'public, s-maxage=300');
+      }
       res.setHeader('Content-Security-Policy', "form-action 'none'; connect-src 'self' blob: https://www.gstatic.com/draco/ https://raw.githack.com/pmndrs/drei-assets/; base-uri 'self'");
       const document = replaceHtmlCopy(await response.text(), path, (rawMarkup) => {
         const html = rawMarkup
@@ -753,7 +813,8 @@ export async function servePreview(req, res, { publicSite = false } = {}) {
           .replace('<video muted="" playsInline="" preload="none" class="block h-full w-full object-cover"></video>',
             heroVideoMarkup + (path === '/en' ? heroVideoBootstrap : ''));
         const routed = path === explorerPath
-          ? html.replace('<head>', '<head><link rel="preload" as="fetch" crossorigin="anonymous" media="(pointer: coarse)" href="/__polani/flagship/center.glb"><script src="' + explorerRoutingScript + '"></script>')
+          ? html.replace('<head>', '<head><link rel="preload" as="fetch" crossorigin="anonymous" href="/__polani/flagship/center.glb">'
+            + '<link rel="preload" as="fetch" crossorigin="anonymous" media="(pointer: fine) and (width > 700px)" href="' + explorerLighting + '"><script src="' + explorerRoutingScript + '"></script>')
           : html.replace('</head>', '<script src="' + explorerRoutingScript + '" defer></script></head>');
         const themedHtml = removeSerbianMetadata(rebrandRouteMetadata(routed)).replaceAll(`${reference.origin}/`, '/')
           .replace(`class="${originalHeroClass}">Belgrade Arbor</h1>`, `class="${originalHeroClass}">${heroHeading}</h1>`)
@@ -771,7 +832,7 @@ export async function servePreview(req, res, { publicSite = false } = {}) {
             '<a class="$1" href="/en" aria-label="Polani Group of Investments home">');
         return branded;
       });
-      res.end(document);
+      res.end(bundleHead(document, appStyles));
     } else if (type.includes('text/x-component')) {
       res.end(replaceFlightCopy(await response.text(), localURL.pathname));
     } else if (localURL.pathname.endsWith('.js') && type.includes('javascript') && !headers.has('range')) {
@@ -785,9 +846,10 @@ export async function servePreview(req, res, { publicSite = false } = {}) {
         .replace(/(onEnded:\(\)=>\{let e=new [^{}]+\{type:"chars"\}\);[^}]+\}\),[^;]*?)\.timeline\(\)(?=\.to\(s\.current,\{opacity:1,duration:\.8)/,
           '$1.timeline().timeScale(2)');
       const about = hero.includes('"AboutInvestor.Projects"')
-        ? hero.replaceAll('src:e.image,alt:e.name,fill:!0', 'src:e.image,alt:"",fill:!0')
+        ? hero.replaceAll('src:e.image,alt:e.name,fill:!0', 'src:e.image,alt:"",fill:!0,unoptimized:e.image.startsWith("/__polani/")')
         : hero;
-      const namedLinks = about.replace(/(href:"\/",onClick:e=>[bL]\(e,"\/"\),className:"(?:relative z-10|flex-1 max-md:hidden)")/g,
+      const faq = about.replace(/(src:"\/faq\/faqhero(?:mobile\.webp|\.jpg)",alt:[^{}]+?,loading:)"eager"/g, '$1"lazy"');
+      const namedLinks = faq.replace(/(href:"\/",onClick:e=>[bL]\(e,"\/"\),className:"(?:relative z-10|flex-1 max-md:hidden)")/g,
         '$1,"aria-label":"Polani Group of Investments home"');
       res.end(updateReleaseCopy(replaceContactNumber(updateSharedFooterInScript(updateProjectPickerInScript(updateTaraDetailInScript(namedLinks)))).replaceAll(`https://raw.githack.com${environmentPath}`, environmentPrefix)
         .replace('{label:"ENG",value:"en"},{label:"SRB",value:"sr"}', '{label:"ENG",value:"en"}')
