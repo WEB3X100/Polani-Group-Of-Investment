@@ -16,7 +16,7 @@ export function playHeroFilm(video) {
     video.removeEventListener('pause', monitor);
     video.removeEventListener('error', finishOnPoster);
     video.removeEventListener('ended', cleanup);
-    document.removeEventListener('visibilitychange', monitor);
+    document.removeEventListener('visibilitychange', resume);
   }
   function finishOnPoster() {
     cleanup();
@@ -25,9 +25,16 @@ export function playHeroFilm(video) {
   }
   function monitor() {
     clearTimeout(timer);
-    if (document.hidden || video.ended || (video.paused && video.currentTime > 0)) return;
+    if (document.hidden || video.ended) return;
     // A temporary buffer stall should hold the current shot and its title position.
     timer = setTimeout(finishOnPoster, video.currentTime > 0 ? 12000 : 8000);
+  }
+  function resume() {
+    monitor();
+    if (!document.hidden && video.paused && !video.ended) start();
+  }
+  function start() {
+    video.play().catch(() => { if (!document.hidden) finishOnPoster(); });
   }
   if (!video.getAttribute('src') || video.error) return finishOnPoster();
   video.addEventListener('timeupdate', monitor);
@@ -35,7 +42,7 @@ export function playHeroFilm(video) {
   video.addEventListener('pause', monitor);
   video.addEventListener('error', finishOnPoster, { once: true });
   video.addEventListener('ended', cleanup, { once: true });
-  document.addEventListener('visibilitychange', monitor);
+  document.addEventListener('visibilitychange', resume);
   monitor();
-  video.play().catch(finishOnPoster);
+  start();
 }

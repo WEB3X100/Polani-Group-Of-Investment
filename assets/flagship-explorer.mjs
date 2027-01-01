@@ -87,8 +87,9 @@ function flagshipComponents(React, useGLTF, useFrame, useThree, detailPath) {
       h('a', {className:'link',href:detailPath}, 'View flagship project →'),
       h('a', {className:'link',href:'/en/contact?project=mclendon-chisholm'}, 'Submit an inquiry →'));
   }
-  function Scene({ filteredIds, onSelect, onNearby, retail, dayProgress }) {
+  function Scene({ filteredIds, onSelect, onNearby, retail, dayProgress, onReady }) {
     const { scene } = useGLTF('/__polani/flagship/center.glb');
+    React.useEffect(() => { if (handheld) onReady(true); }, [onReady]);
     const renderer = useThree(state => state.gl);
     const atmosphere = React.useMemo(() => ({
       clock: {value: 0}, breeze: {value: 1}, dusk: {value: 0}
@@ -277,8 +278,16 @@ export function integrateFlagshipExplorer(script) {
   const start = script.indexOf('(0,F.jsx)(eW,{selectedId:n');
   const end = script.indexOf('(0,F.jsx)(sA,{})', start);
   if (start < 0 || end < 0) throw Error('Unexpected explorer scene structure');
-  return (script.slice(0,start) + '(0,F.jsx)(flagship.Scene,{filteredIds:P,onSelect:y,onNearby:setNearbyPlace,retail:c==="retail",dayProgress:h}),' + script.slice(end))
-    .replace('function sI(){', 'const flagship=('+flagshipComponents.toString()+')(N,eh.f,j.f,V.f,'+JSON.stringify(flagshipPath)+');const districtOrbit=sD.map(({position,lookAt})=>({lookAt,position:position.map((p,i)=>lookAt[i]+(p-lookAt[i])*1.24)}));function sI(){const [nearbyPlace,setNearbyPlace]=N.useState(null);')
+  return (script.slice(0,start) + '(0,F.jsx)(flagship.Scene,{filteredIds:P,onSelect:y,onNearby:setNearbyPlace,retail:c==="retail",dayProgress:h,onReady:setSceneReady}),' + script.slice(end))
+    .replace('function sI(){', 'const flagship=('+flagshipComponents.toString()+')(N,eh.f,j.f,V.f,'+JSON.stringify(flagshipPath)+');const districtOrbit=sD.map(({position,lookAt})=>({lookAt,position:position.map((p,i)=>lookAt[i]+(p-lookAt[i])*1.24)}));function sI(){const [nearbyPlace,setNearbyPlace]=N.useState(null),[sceneReady,setSceneReady]=N.useState(false);')
+    // Dismiss the touch loader when the model mounts. A briefly idle download manager
+    // can otherwise uncover a blank canvas before the first model request starts.
+    .replace('function eK(){let{active:e,progress:t}=ec()', 'function eK({sceneReady}){let{active:e,progress:t}=ec()')
+    .replace('e||setTimeout(()=>{a(!1)},1e3)},[e])', 'if(sceneReady!==undefined){a(!sceneReady);return}if(!e){const timer=setTimeout(()=>a(!1),1e3);return()=>clearTimeout(timer)}},[e,sceneReady])')
+    .replace('(0,F.jsx)(eK,{})', '(0,F.jsx)(eK,{sceneReady:flagship.handheld?sceneReady:undefined})')
+    .replace('(0,F.jsx)(eQ,{delay:1e3})', '(0,F.jsx)(eQ,{delay:flagship.handheld?0:1e3,ready:!flagship.handheld||sceneReady})')
+    .replace('function eQ({delay:e=1e3})', 'function eQ({delay:e=1e3,ready=true})')
+    .replace('if(!r){let t=setTimeout(()=>i(!0),e);return()=>clearTimeout(t)}},[r,e])', 'if(ready&&!r){let t=setTimeout(()=>i(!0),e);return()=>clearTimeout(t)}},[r,e,ready])')
     .replace('(0,F.jsx)(sR,{startIndex:3,index:a,onIndexChange:i})','(0,F.jsx)(sR,{waypoints:districtOrbit,startIndex:3,index:a,onIndexChange:i})')
     .replace('V,(0,F.jsx)(sB,{activeIndex:a,onSelect:i})','V,flagship.handheld?(!z&&(0,F.jsx)(flagship.MobileAngles,{index:a,select:i,count:districtOrbit.length})):(0,F.jsx)(sB,{activeIndex:a,onSelect:i}),(0,F.jsx)(flagship.Nearby,{selected:nearbyPlace,setSelected:setNearbyPlace,covered:z})')
     // Keep the same model, camera path, picking and daylight controls, at a phone-sized GPU budget.

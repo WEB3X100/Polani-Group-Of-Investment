@@ -374,7 +374,7 @@ main#Residences > section#Picker { scroll-margin-top: 6rem; }
 .fixed:has(button[aria-expanded].menu) a.relative > svg.text-golden:is([viewBox="0 0 35 35"], [viewBox="0 0 108 51"]),
 .loader > svg.text-golden[viewBox="0 0 35 35"] {
   width: 5.5rem;
-  background: url('/__polani/plaza.png') center / contain no-repeat;
+  background: url('/__polani/plaza.webp') center / contain no-repeat;
 }
 .loader > svg.text-golden[viewBox="0 0 35 35"] {
   width: min(12rem, 70vw);
@@ -399,6 +399,21 @@ h1.huge[class~="text-[10.5vw]"] {
   .tara-intro-still { background-image: url('/__polani/hero/tara-farms-settled-mobile.webp'); }
 }
 .tara-intro-still > video { visibility: hidden; }
+.tara-intro-still > .loader { display: none; }
+[data-mobile-intro] > .loader .bg-golden { width: var(--intro-width, 0%) !important; }
+[data-mobile-intro] > .loader p { position: relative; visibility: hidden; }
+[data-mobile-intro] > .loader p::after {
+  content: var(--intro-label, "0%");
+  position: absolute;
+  inset: 0;
+  visibility: visible;
+  text-align: center;
+}
+[data-mobile-intro="playing"] > .loader {
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 240ms ease-out;
+}
 .tara-intro-still > div:has(> h1) { opacity: 1 !important; }
 
 /* Warm Stone & Bronze for the desktop and mobile introduction stages. */

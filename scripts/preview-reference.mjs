@@ -11,6 +11,7 @@ import { portfolioProjects, aerialPath, detailPhoto, detailPath, portfolioDescri
 import { aboutPath } from '../assets/about-content.mjs';
 import { integrateFlagshipExplorer } from '../assets/flagship-explorer.mjs';
 import { heroDesktop, heroHeading, heroMobile, heroPoster, playHeroFilm, stillPreference } from '../assets/flagship-hero.mjs';
+import { deferIntroRuntime, prepareHomeLoading } from '../assets/mobile-loading.mjs';
 import { flagshipPath, flagshipInner, flagshipProject, flagshipSummary } from '../assets/flagship.mjs';
 import { mapPage, explorerPlanPage, notFoundPage } from '../assets/public-pages.mjs';
 import { publicOrigin, socialImagePath, updateDocumentMetadata, updateFlightMetadata, portfolioSchema } from '../assets/site-metadata.mjs';
@@ -119,6 +120,7 @@ export const localFiles = new Map([
   ['/__polani/development-card-controls.js', ['../assets/development-card-controls.js', 'text/javascript; charset=utf-8']],
   ['/__polani/lake-june-storefront.webp', ['../assets/imagery-v3/lake-june-storefront-800.webp', 'image/webp']],
   ['/__polani/plaza.png', ['../assets/polani-plaza.png', 'image/png']],
+  ['/__polani/plaza.webp', ['../assets/polani-plaza.webp', 'image/webp']],
   ['/__polani/wordmark.png', ['../assets/polani-wordmark.png', 'image/png']],
   [faviconPath, ['../assets/polani-favicon.png', 'image/png']],
   [locationArt, ['../assets/polani-location-vision.webp', 'image/webp']],
@@ -413,7 +415,7 @@ function updateDevelopmentsSectionInScript(script) {
 }
 
 export function renderHomePortfolio(html) {
-  return updateInstallmentSection(updateDevelopmentsSection(html));
+  return prepareHomeLoading(updateInstallmentSection(updateDevelopmentsSection(html)));
 }
 
 function updateLocationSection(html) {
@@ -461,11 +463,12 @@ function updateProjectMapInScript(script) {
 }
 
 function optimizeHomepageMotion(script) {
-  return script
+  return deferIntroRuntime(script)
     // Match the existing ease and timing using two DOM updates instead of re-rendering the loader.
     .replace('[m,d]=(0,l.useState)(0),p=(0,e8.x)()', 'bar=(0,l.useRef)(null),percent=(0,l.useRef)(null),p=(0,e8.x)()')
     .replace('p.current?.stop(),r.src=window.matchMedia("(max-width: 600px)").matches&&t?t:e,r.load();let s={value:0};',
-      'if(matchMedia(' + JSON.stringify(stillPreference) + ').matches){c(!1);r.parentElement.classList.add("tara-intro-still");return}p.current?.stop();const src=matchMedia("(max-width: 600px)").matches&&t?t:e;if(r.getAttribute("src")!==src)r.src=src;'
+      'const section=r.parentElement;r.dataset.introReady="1";if(section.dataset.mobileIntro){const dismiss=()=>c(!1);if(section.dataset.mobileIntro==="playing")dismiss();else section.addEventListener("polani-intro-started",dismiss,{once:true});return ()=>section.removeEventListener("polani-intro-started",dismiss)}'
+      + 'if(matchMedia(' + JSON.stringify(stillPreference) + ').matches){c(!1);section.classList.add("tara-intro-still");return}p.current?.stop();const src=matchMedia("(max-width: 600px)").matches&&t?t:e;if(r.getAttribute("src")!==src)r.src=src;'
       + 'let s={value:0};const update=()=>{if(bar.current)bar.current.style.width=s.value+"%";'
       + 'const label=percent.current?.firstChild,value=String(Math.round(s.value));if(label&&label.nodeValue!==value)label.nodeValue=value};')
     .replace('onUpdate:()=>{d(s.value)},onComplete:()=>{d(100),v.U.to(".loader"',
@@ -612,6 +615,7 @@ export async function servePreview(req, res, { publicSite = false } = {}) {
   // A document response also makes Next reload across upstream build versions.
   if (path === '/en') {
     res.setHeader('Content-Type', 'text/html; charset=utf-8');
+    if (publicSite) res.setHeader('Vercel-CDN-Cache-Control', 'public, s-maxage=3600');
     res.setHeader('Content-Security-Policy', "form-action 'none'; connect-src 'self' blob: https://www.gstatic.com/draco/ https://raw.githack.com/pmndrs/drei-assets/; base-uri 'self'");
     if (req.method === 'HEAD') return res.end();
     homepageMarkup ??= renderHomePortfolio(await readFile(new URL('../assets/homepage.html', import.meta.url), 'utf8'));
@@ -749,7 +753,7 @@ export async function servePreview(req, res, { publicSite = false } = {}) {
           .replace('<video muted="" playsInline="" preload="none" class="block h-full w-full object-cover"></video>',
             heroVideoMarkup + (path === '/en' ? heroVideoBootstrap : ''));
         const routed = path === explorerPath
-          ? html.replace('<head>', '<head><script src="' + explorerRoutingScript + '"></script>')
+          ? html.replace('<head>', '<head><link rel="preload" as="fetch" crossorigin="anonymous" media="(pointer: coarse)" href="/__polani/flagship/center.glb"><script src="' + explorerRoutingScript + '"></script>')
           : html.replace('</head>', '<script src="' + explorerRoutingScript + '" defer></script></head>');
         const themedHtml = removeSerbianMetadata(rebrandRouteMetadata(routed)).replaceAll(`${reference.origin}/`, '/')
           .replace(`class="${originalHeroClass}">Belgrade Arbor</h1>`, `class="${originalHeroClass}">${heroHeading}</h1>`)
